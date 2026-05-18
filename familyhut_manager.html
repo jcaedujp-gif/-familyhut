@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Hut — Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0d;--surface:#141414;--card:#1a1a1a;--border:#272727;
+  --accent:#ff6b35;--accent2:#ffb347;--green:#4ade80;--red:#f87171;
+  --blue:#60a5fa;--purple:#c084fc;--text:#f0ece4;--muted:#777;--radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 12px;display:flex;align-items:center;height:54px;position:sticky;top:0;z-index:200;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--accent);margin-right:8px;white-space:nowrap;flex-shrink:0;}
+.logo span{color:var(--accent2);}
+.tabs{display:flex;height:100%;flex:1;overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:0.76rem;font-weight:500;padding:0 8px;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);}
+.trash-tab{background:none;border:none;color:var(--muted);font-size:0.76rem;font-weight:500;padding:0 8px;cursor:pointer;border-bottom:2px solid transparent;height:100%;transition:all 0.15s;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:3px;}
+.trash-tab:hover{color:var(--red);}
+.trash-tab.on{color:var(--red);border-bottom-color:var(--red);}
+.badge{background:var(--red);color:#fff;border-radius:10px;padding:1px 5px;font-size:0.64rem;display:none;}
+.badge.on{display:inline;}
+.page{display:none;}
+.page.on{display:block;}
+
+/* SEARCH */
+.search-top{padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:54px;z-index:100;}
+.si-wrap{position:relative;}
+.si-wrap input{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:9px 32px 9px 34px;font-family:'DM Sans',sans-serif;font-size:0.92rem;color:var(--text);outline:none;transition:border-color 0.2s;}
+.si-wrap input:focus{border-color:var(--accent);}
+.si-wrap input::placeholder{color:var(--muted);}
+.si-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:0.9rem;}
+.si-x{position:absolute;right:9px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:0.95rem;cursor:pointer;display:none;}
+.si-x.on{display:block;}
+.sbar{padding:6px 12px;font-size:0.75rem;color:var(--muted);display:flex;justify-content:space-between;border-bottom:1px solid var(--border);}
+.sbar strong{color:var(--accent);}
+.chips{padding:7px 12px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);}
+.chips::-webkit-scrollbar{display:none;}
+.chip{background:var(--card);border:1.5px solid var(--border);color:var(--muted);border-radius:20px;padding:3px 10px;font-size:0.7rem;cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+.chip:hover{border-color:var(--accent);color:var(--text);}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500;}
+.grid{padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;max-height:calc(100vh - 200px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.grid::-webkit-scrollbar{width:3px;}
+.grid::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.pcard{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:11px;display:flex;flex-direction:column;gap:6px;animation:fu 0.18s ease;position:relative;}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.pcard:hover{border-color:var(--accent);}
+.del-btn{position:absolute;top:7px;right:7px;background:none;border:none;color:#444;font-size:0.8rem;cursor:pointer;padding:2px 4px;border-radius:4px;}
+.del-btn:hover{background:#3a1e1e;color:var(--red);}
+.pcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:5px;padding-right:20px;}
+.pname{font-family:'Syne',sans-serif;font-weight:600;font-size:0.83rem;line-height:1.3;flex:1;}
+.pserial{font-size:0.63rem;color:var(--muted);flex-shrink:0;}
+.pcard-mid{display:flex;justify-content:space-between;align-items:center;gap:5px;}
+.price-wrap{display:flex;align-items:center;gap:3px;}
+.pprice{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:var(--accent2);}
+.edit-price-btn{background:none;border:none;color:var(--muted);font-size:0.68rem;cursor:pointer;padding:2px 3px;border-radius:3px;}
+.edit-price-btn:hover{background:var(--border);color:var(--accent2);}
+.pcat{background:#222;color:var(--muted);border-radius:4px;padding:2px 5px;font-size:0.63rem;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stock-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
+.slabel{font-size:0.7rem;color:var(--muted);}
+.sval{font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;}
+.sval.ok{color:var(--green);} .sval.low{color:var(--accent2);} .sval.zero{color:var(--red);} .sval.neg{color:var(--purple);}
+.debt-badge{font-size:0.62rem;color:var(--purple);}
+.sold-tag{margin-left:auto;font-size:0.66rem;color:var(--muted);}
+.sold-tag span{color:var(--red);font-weight:600;}
+.action-row{display:flex;gap:5px;}
+.act-btn{flex:1;border:none;border-radius:7px;padding:6px 3px;font-family:'DM Sans',sans-serif;font-size:0.73rem;font-weight:600;cursor:pointer;transition:opacity 0.15s;}
+.act-btn:hover{opacity:0.82;}
+.btn-addstock{background:#1e3a2a;color:var(--green);border:1.5px solid #2d5a3e;}
+.btn-sell{background:#3a1e1e;color:var(--red);border:1.5px solid #5a2d2d;}
+.btn-setstock{background:#1a0d2a;color:var(--purple);border:1.5px solid #3a1a5a;font-size:0.7rem;margin-top:2px;}
+.hl{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px;}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted);}
+
+/* SCAN PAGES */
+.scan-wrap{max-width:580px;margin:0 auto;padding:14px 12px;}
+.scan-wrap h2{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:5px;}
+.scan-wrap .sub{color:var(--muted);font-size:0.8rem;margin-bottom:12px;line-height:1.5;}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:10px;position:relative;background:var(--card);}
+.upload-zone:hover{border-color:var(--accent);background:#1a1000;}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uz-icon{font-size:1.8rem;margin-bottom:6px;}
+.uz-text{font-family:'Syne',sans-serif;font-size:0.88rem;font-weight:600;margin-bottom:2px;}
+.uz-sub{font-size:0.72rem;color:var(--muted);}
+.img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px;}
+.img-thumb{position:relative;border-radius:7px;overflow:hidden;border:1.5px solid var(--border);aspect-ratio:3/4;}
+.img-thumb img{width:100%;height:100%;object-fit:cover;}
+.img-thumb .rm-btn{position:absolute;top:3px;right:3px;background:rgba(0,0,0,0.7);border:none;color:#fff;border-radius:50%;width:20px;height:20px;font-size:0.72rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.img-thumb .img-num{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,0.7);color:#fff;border-radius:3px;padding:1px 4px;font-size:0.65rem;font-weight:700;}
+.add-more{border:2px dashed var(--border);border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--muted);font-size:0.72rem;aspect-ratio:3/4;background:var(--card);position:relative;}
+.add-more:hover{border-color:var(--accent);color:var(--accent);}
+.add-more input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.scan-row{display:flex;gap:7px;margin-bottom:10px;}
+.scan-btn{flex:1;background:var(--accent);border:none;border-radius:9px;padding:11px;font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#fff;cursor:pointer;}
+.scan-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.clear-btn2{background:var(--border);border:none;border-radius:9px;padding:11px 13px;font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--muted);cursor:pointer;}
+.prog-box{background:var(--card);border:1.5px solid var(--border);border-radius:11px;padding:16px;text-align:center;margin-bottom:10px;display:none;}
+.spin{font-size:1.7rem;animation:spin 1s linear infinite;display:inline-block;margin-bottom:7px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog-title{font-family:'Syne',sans-serif;font-size:0.9rem;color:var(--text);font-weight:600;}
+.prog-text{font-size:0.78rem;color:var(--muted);margin-top:3px;}
+.prog-bar-wrap{background:var(--border);border-radius:8px;height:5px;margin-top:9px;overflow:hidden;}
+.prog-bar{background:var(--accent);height:100%;border-radius:8px;transition:width 0.3s;width:0%;}
+.res-box{background:var(--card);border:1.5px solid var(--border);border-radius:11px;overflow:hidden;margin-bottom:10px;display:none;}
+.res-hdr{padding:9px 13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.res-hdr.g{background:#0d1a0d;} .res-hdr.b{background:#0d0d1a;} .res-hdr.r{background:#1a0d0d;}
+.rh-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.83rem;}
+.res-hdr.g .rh-title{color:var(--green);} .res-hdr.b .rh-title{color:var(--blue);} .res-hdr.r .rh-title{color:var(--red);opacity:0.7;}
+.rh-cnt{font-size:0.72rem;color:var(--muted);}
+.res-item{padding:8px 13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.res-item:last-child{border-bottom:none;}
+.res-item.gi{background:#060d06;} .res-item.bi{background:#06060d;} .res-item.ri{background:#0d0606;opacity:0.6;}
+.ri-info{flex:1;min-width:0;}
+.ri-name{font-size:0.82rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ri-sub{font-size:0.68rem;color:var(--muted);margin-top:1px;}
+.ri-right{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.ri-qty{font-family:'Syne',sans-serif;font-weight:700;font-size:0.86rem;}
+.ri-qty.plus{color:var(--green);} .ri-qty.minus{color:var(--red);} .ri-qty.new{color:var(--blue);}
+.ri-price{font-size:0.7rem;color:var(--accent2);background:#2a1a00;border-radius:4px;padding:1px 5px;}
+.apply-btn{width:100%;border:none;border-radius:9px;padding:12px;font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;display:none;margin-bottom:16px;}
+.apply-btn.green{background:var(--green);color:#0d0d0d;}
+.apply-btn.blue{background:var(--blue);color:#0d0d0d;}
+
+/* ADD PAGE */
+.form-wrap{max-width:500px;margin:20px auto;padding:0 12px;}
+.form-card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:20px;}
+.form-card h2{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
+.form-card p{color:var(--muted);font-size:0.8rem;margin-bottom:16px;}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:11px;}
+.fg label{font-size:0.75rem;color:var(--muted);font-weight:500;}
+.fg input,.fg select{background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:9px 11px;font-family:'DM Sans',sans-serif;font-size:0.88rem;color:var(--text);outline:none;transition:border-color 0.2s;appearance:none;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);}
+.fg input::placeholder{color:#444;}
+.fg select option{background:#1a1a1a;}
+.frow{display:flex;gap:10px;} .frow .fg{flex:1;}
+.abtn{width:100%;background:var(--accent);border:none;border-radius:9px;padding:11px;font-family:'Syne',sans-serif;font-size:0.92rem;font-weight:700;color:#fff;cursor:pointer;margin-top:3px;}
+
+/* HISTORY */
+.hist-wrap{padding:12px;max-height:calc(100vh - 54px);overflow-y:auto;}
+.page-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.page-hdr h2{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;}
+.hdr-btn{background:none;border:1.5px solid var(--border);color:var(--muted);border-radius:7px;padding:4px 10px;font-size:0.73rem;cursor:pointer;}
+.hdr-btn:hover{border-color:var(--red);color:var(--red);}
+.hist-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;}
+.hsum{background:var(--card);border:1.5px solid var(--border);border-radius:9px;padding:9px;text-align:center;}
+.hsum-val{font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;color:var(--accent);}
+.hsum-label{font-size:0.66rem;color:var(--muted);margin-top:2px;}
+.hist-list{display:flex;flex-direction:column;gap:7px;}
+.hist-item{background:var(--card);border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.hi-left{flex:1;min-width:0;}
+.hi-name{font-family:'Syne',sans-serif;font-weight:600;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hi-time{font-size:0.67rem;color:var(--muted);margin-top:2px;}
+.hi-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.hi-qty{font-family:'Syne',sans-serif;font-weight:700;font-size:0.92rem;color:var(--red);}
+.hi-price{font-size:0.68rem;color:var(--muted);}
+.undo-btn{background:#1e2a1e;color:var(--green);border:1.5px solid #2d5a3e;border-radius:7px;padding:5px 9px;font-size:0.72rem;font-weight:600;cursor:pointer;white-space:nowrap;}
+.no-data{text-align:center;padding:50px 20px;color:var(--muted);}
+
+/* TRASH */
+.trash-wrap{padding:12px;max-height:calc(100vh - 54px);overflow-y:auto;}
+.trash-list{display:flex;flex-direction:column;gap:7px;}
+.trash-item{background:var(--card);border:1.5px solid #3a2020;border-radius:9px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.ti-left{flex:1;min-width:0;}
+.ti-name{font-family:'Syne',sans-serif;font-weight:600;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);}
+.ti-meta{font-size:0.67rem;color:#555;margin-top:2px;}
+.ti-right{display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.restore-btn{background:#1e3a2a;color:var(--green);border:1.5px solid #2d5a3e;border-radius:7px;padding:5px 10px;font-size:0.74rem;font-weight:600;cursor:pointer;}
+.perm-del-btn{background:none;border:1px solid #3a2020;color:#555;font-size:0.78rem;cursor:pointer;padding:4px 7px;border-radius:5px;}
+.perm-del-btn:hover{background:#3a1e1e;color:var(--red);border-color:var(--red);}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:18px;}
+.overlay.on{display:flex;}
+.modal{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:20px;width:100%;max-width:330px;animation:popIn 0.2s ease;}
+@keyframes popIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+.mtype{font-size:0.72rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;}
+.mtype.sell{color:var(--red);} .mtype.add{color:var(--green);} .mtype.edit{color:var(--accent2);} .mtype.del{color:var(--red);} .mtype.set{color:var(--purple);}
+.modal h3{font-family:'Syne',sans-serif;font-size:0.96rem;font-weight:700;margin-bottom:3px;}
+.mname{color:var(--muted);font-size:0.77rem;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.minfo{display:flex;justify-content:space-between;font-size:0.77rem;color:var(--muted);margin-bottom:10px;padding:7px 9px;background:var(--bg);border-radius:7px;}
+.minfo span{font-weight:700;color:var(--text);}
+.qty-row{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
+.qty-row button{background:var(--border);border:none;border-radius:7px;width:34px;height:34px;color:var(--text);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.qty-row input{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:7px;font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:700;color:var(--text);outline:none;text-align:center;}
+.price-input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:11px;font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:700;color:var(--accent2);outline:none;text-align:center;margin-bottom:4px;}
+.del-box{background:#3a1e1e;border:1.5px solid #5a2d2d;border-radius:9px;padding:12px;margin-bottom:4px;text-align:center;}
+.del-box p{font-size:0.82rem;color:#f87171;line-height:1.6;}
+.del-box strong{color:#fff;display:block;margin-top:3px;}
+.del-note{font-size:0.72rem;color:var(--green);text-align:center;margin-top:7px;margin-bottom:2px;}
+.set-note{font-size:0.75rem;color:var(--purple);text-align:center;margin-bottom:8px;line-height:1.4;}
+.merr{color:var(--red);font-size:0.74rem;min-height:15px;margin-bottom:7px;text-align:center;}
+.modal-btns{display:flex;gap:8px;}
+.mbtn{flex:1;padding:10px;border:none;border-radius:9px;font-family:'Syne',sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;}
+.mbtn.cancel{background:var(--border);color:var(--muted);}
+.mbtn.csell{background:var(--red);color:#fff;}
+.mbtn.cadd{background:var(--green);color:#0d0d0d;}
+.mbtn.cedit{background:var(--accent2);color:#0d0d0d;}
+.mbtn.cdel{background:var(--red);color:#fff;}
+.mbtn.cset{background:var(--purple);color:#0d0d0d;}
+
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(90px);padding:9px 18px;border-radius:9px;font-weight:600;font-size:0.83rem;transition:transform 0.3s;z-index:999;white-space:nowrap;max-width:92vw;text-align:center;}
+.toast.on{transform:translateX(-50%) translateY(0);}
+.toast.ok{background:var(--green);color:#0d0d0d;}
+.toast.err{background:var(--red);color:#fff;}
+.toast.info{background:var(--accent2);color:#0d0d0d;}
+.toast.blue{background:var(--blue);color:#0d0d0d;}
+
+@media(max-width:500px){
+  .grid{grid-template-columns:1fr 1fr;padding:8px;gap:7px;}
+  .search-top,.chips,.sbar{padding-left:8px;padding-right:8px;}
+  .frow{flex-direction:column;gap:0;}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Family<span>Hut</span></div>
+  <div class="tabs">
+    <button class="tab on" data-page="search">🔍 Search</button>
+    <button class="tab" data-page="receipt">📋 Receipt</button>
+    <button class="tab" data-page="invoice">📦 Invoice</button>
+    <button class="tab" data-page="add">➕ Add</button>
+    <button class="tab" data-page="history">📋 Sales</button>
+  </div>
+  <button class="trash-tab" id="trashTab" data-page="trash">🗑<span class="badge" id="trashBadge">0</span></button>
+</header>
+
+<div class="page on" id="page-search">
+  <div class="search-top">
+    <div class="si-wrap">
+      <span class="si-ico">🔍</span>
+      <input id="si" type="text" placeholder="Search products..." autocomplete="off" spellcheck="false">
+      <button class="si-x" id="six">✕</button>
+    </div>
+  </div>
+  <div class="sbar"><span>Showing <strong id="cnt">0</strong> products</span><span id="qlabel"></span></div>
+  <div class="chips" id="chipbar"><button class="chip on" data-cat="all">All</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="page" id="page-receipt">
+  <div class="scan-wrap">
+    <h2>📋 Receipt Scan — Sale</h2>
+    <p class="sub">Airレジ receipt photos → Claude reads → 在庫 decreases.</p>
+    <div class="upload-zone" id="rZone"><input type="file" id="rFile" accept="image/*" multiple><div class="uz-icon">📋</div><div class="uz-text">Select receipt photos</div><div class="uz-sub">Multiple photos OK</div></div>
+    <div class="img-grid" id="rGrid" style="display:none"></div>
+    <div class="scan-row" id="rRow" style="display:none">
+      <button class="scan-btn" id="rScan">🔍 Scan All Photos</button>
+      <button class="clear-btn2" id="rClear">Clear</button>
+    </div>
+    <div class="prog-box" id="rProg"><div class="spin">⚙️</div><div class="prog-title" id="rProgT">Scanning...</div><div class="prog-text" id="rProgS"></div><div class="prog-bar-wrap"><div class="prog-bar" id="rProgB"></div></div></div>
+    <div class="res-box" id="rRes">
+      <div class="res-hdr g"><span class="rh-title" id="rResT">Results</span><span class="rh-cnt" id="rResC"></span></div>
+      <div id="rResList"></div>
+    </div>
+    <button class="apply-btn green" id="rApply">✅ Apply — Reduce 在庫</button>
+  </div>
+</div>
+
+<div class="page" id="page-invoice">
+  <div class="scan-wrap">
+    <h2>📦 Invoice Scan — Stock In</h2>
+    <p class="sub">Supplier invoice photos → Claude reads → 在庫 increases + new products added.</p>
+    <div class="upload-zone" id="iZone"><input type="file" id="iFile" accept="image/*" multiple><div class="uz-icon">📦</div><div class="uz-text">Select invoice photos</div><div class="uz-sub">Multiple photos OK</div></div>
+    <div class="img-grid" id="iGrid" style="display:none"></div>
+    <div class="scan-row" id="iRow" style="display:none">
+      <button class="scan-btn" id="iScan">🔍 Scan Invoice Photos</button>
+      <button class="clear-btn2" id="iClear">Clear</button>
+    </div>
+    <div class="prog-box" id="iProg"><div class="spin">⚙️</div><div class="prog-title" id="iProgT">Scanning...</div><div class="prog-text" id="iProgS"></div><div class="prog-bar-wrap"><div class="prog-bar" id="iProgB"></div></div></div>
+    <div class="res-box" id="iRes">
+      <div class="res-hdr g" id="iExHdr" style="display:none"><span class="rh-title">✅ Existing — 在庫 ＋</span><span class="rh-cnt" id="iExCnt"></span></div>
+      <div id="iExList"></div>
+      <div class="res-hdr b" id="iNewHdr" style="display:none"><span class="rh-title">🆕 New Products</span><span class="rh-cnt" id="iNewCnt"></span></div>
+      <div id="iNewList"></div>
+    </div>
+    <button class="apply-btn blue" id="iApply">📦 Apply — Update 在庫 & Add New</button>
+  </div>
+</div>
+
+<div class="page" id="page-add">
+  <div class="form-wrap">
+    <div class="form-card">
+      <h2>➕ Add New Product</h2>
+      <p>Appears in search instantly.</p>
+      <div class="fg"><label>Product Name *</label><input id="an" placeholder="e.g. Basmati Rice 5kg"></div>
+      <div class="frow">
+        <div class="fg"><label>Price (¥) *</label><input id="ap" placeholder="e.g. ¥1,200"></div>
+        <div class="fg"><label>在庫数</label><input id="az" type="number" min="0" value="0"></div>
+      </div>
+      <div class="fg"><label>Category</label><select id="acat"></select></div>
+      <div class="fg"><label>Or new category</label><input id="acatn" placeholder="e.g. Frozen Fruits"></div>
+      <button class="abtn" id="addbtn">＋ Add Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-history">
+  <div class="hist-wrap">
+    <div class="page-hdr"><h2>📋 Sale History</h2><button class="hdr-btn" id="clearHist">Clear All</button></div>
+    <div class="hist-sum">
+      <div class="hsum"><div class="hsum-val" id="hs-total">0</div><div class="hsum-label">Total Sales</div></div>
+      <div class="hsum"><div class="hsum-val" id="hs-qty">0</div><div class="hsum-label">Qty Sold</div></div>
+      <div class="hsum"><div class="hsum-val" id="hs-items">0</div><div class="hsum-label">Products</div></div>
+    </div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<div class="page" id="page-trash">
+  <div class="trash-wrap">
+    <div class="page-hdr"><h2>🗑 Trash</h2><button class="hdr-btn" id="emptyTrash">Empty Trash</button></div>
+    <div class="trash-list" id="trashList"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mtype" id="mtype"></div>
+    <h3 id="mhead"></h3>
+    <div class="mname" id="mname"></div>
+    <div class="minfo" id="minfo"><span id="mInfoL"></span><span id="mInfoV"></span></div>
+    <div id="qtySection"><div class="qty-row"><button id="qdec">－</button><input type="number" id="mqty" value="1" min="0"><button id="qinc">＋</button></div></div>
+    <div id="priceSection" style="display:none"><input class="price-input" type="text" id="mprice"></div>
+    <div id="setSection" style="display:none"><div class="set-note" id="setNote"></div><div class="qty-row"><button id="sdec">－</button><input type="number" id="sqty" value="0" min="0"><button id="sinc">＋</button></div></div>
+    <div id="delSection" style="display:none"><div class="del-box"><p>Delete this product?<strong id="delName"></strong></p></div><div class="del-note">✅ Restore from 🗑 Trash</div></div>
+    <div class="merr" id="merr"></div>
+    <div class="modal-btns"><button class="mbtn cancel" id="mcancel">Cancel</button><button class="mbtn" id="mconfirm">Confirm</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WEBHOOK = 'https://hook.eu1.make.com/a86m1em5duuyjxkb7la8jyamkt9d24pw';
+let PRODUCTS = [{"id": 1, "name": "Nido Milk Powder", "price": "¥1,450", "category": "未設定", "zaiko": 0}, {"id": 2, "name": "Kanaya", "price": "¥180", "category": "未設定", "zaiko": 0}, {"id": 3, "name": "Rui", "price": "¥890", "category": "未設定", "zaiko": 0}, {"id": 4, "name": "Tangy Tomato Chips", "price": "¥180", "category": "未設定", "zaiko": 0}, {"id": 5, "name": "Cream N Onion Chips", "price": "¥180", "category": "未設定", "zaiko": 0}, {"id": 6, "name": "Radhuni Garam Masala", "price": "¥250", "category": "未設定", "zaiko": 0}, {"id": 7, "name": "Naga Chilli Chips", "price": "¥180", "category": "未設定", "zaiko": 0}, {"id": 8, "name": "Cardamon 100g", "price": "¥1,100", "category": "未設定", "zaiko": 0}, {"id": 9, "name": "Chocolate Flavor Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 10, "name": "Lemon 2", "price": "¥250", "category": "未設定", "zaiko": 0}, {"id": 11, "name": "Wax Gourd", "price": "¥550", "category": "未設定", "zaiko": 0}, {"id": 12, "name": "Tomato Paste 830g", "price": "¥390", "category": "未設定", "zaiko": 0}, {"id": 13, "name": "Tomato 1kg", "price": "¥550", "category": "未設定", "zaiko": 0}, {"id": 14, "name": "Tomato 500g", "price": "¥300", "category": "未設定", "zaiko": 0}, {"id": 15, "name": "Panipuri", "price": "¥260", "category": "未設定", "zaiko": 0}, {"id": 16, "name": "Fanta Small", "price": "¥120", "category": "未設定", "zaiko": 0}, {"id": 17, "name": "Sasa", "price": "¥390", "category": "Indonesian", "zaiko": 0}, {"id": 18, "name": "Super Crispy", "price": "¥390", "category": "Indonesian", "zaiko": 0}, {"id": 19, "name": "Ayam Bakar", "price": "¥280", "category": "Indonesian", "zaiko": 0}, {"id": 20, "name": "Tempe 240g", "price": "¥550", "category": "Indonesian", "zaiko": 0}, {"id": 21, "name": "Vampire Blood Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 22, "name": "Bur Beary Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 23, "name": "Ehsas Al Arabia Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 24, "name": "Euro d'nill Dreams Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 25, "name": "B.K Rose Ataar", "price": "-", "category": "Ataar", "zaiko": 0}, {"id": 26, "name": "Sop", "price": "¥280", "category": "Indonesian", "zaiko": 0}, {"id": 27, "name": "Sambal Gorengati", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 28, "name": "Rendang", "price": "¥280", "category": "Indonesian", "zaiko": 0}, {"id": 29, "name": "Indo Milk", "price": "¥680", "category": "Indonesian", "zaiko": 0}, {"id": 30, "name": "Gule Bamboe", "price": "¥280", "category": "Indonesian", "zaiko": 0}, {"id": 31, "name": "Tempe", "price": "¥620", "category": "Indonesian", "zaiko": 0}, {"id": 32, "name": "Bali", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 33, "name": "Soto Betawi", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 34, "name": "Bango", "price": "¥1,050", "category": "Indonesian", "zaiko": 0}, {"id": 35, "name": "Selera Pedas", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 36, "name": "Beef na Beef", "price": "¥180", "category": "Indonesian", "zaiko": 0}, {"id": 37, "name": "ABC Super Spicy Bees", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 38, "name": "Rawon", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 39, "name": "Soto Ayam", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 40, "name": "Balado", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 41, "name": "Markaroni", "price": "¥395", "category": "Indonesian", "zaiko": 0}, {"id": 42, "name": "ABC Hot Gulai Chicken Flavour Cup", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 43, "name": "Tongeseng", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 44, "name": "ABC Baso Sapi Beef Flavour", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 45, "name": "Ayam Krispi", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 46, "name": "Indomie Special Chicken Flavour", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 47, "name": "Indomie Mi Goreng Pedas", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 48, "name": "Kopiko Black 2 in One", "price": "¥580", "category": "Indonesian", "zaiko": 0}, {"id": 49, "name": "Soto Mie Flavour", "price": "¥180", "category": "Indonesian", "zaiko": 0}, {"id": 50, "name": "ABC Super Spicy", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 51, "name": "Mi Goreng Fried Noodles", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 52, "name": "Pancit Canton Chow Mein Noodles", "price": "¥180", "category": "Indonesian", "zaiko": 0}, {"id": 53, "name": "Bumbu Ayam Kecap", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 54, "name": "Bumbu Nasi Goreng Pedas", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 55, "name": "Pancit Canton Chilimansi", "price": "¥195", "category": "Indonesian", "zaiko": 0}, {"id": 56, "name": "Pancit Canton Kalamansi", "price": "¥180", "category": "Indonesian", "zaiko": 0}, {"id": 57, "name": "Pancit Canton Hot Chili Chaud", "price": "¥180", "category": "Indonesian", "zaiko": 0}, {"id": 58, "name": "Mie Sedaap Instant Cup", "price": "¥285", "category": "Indonesian", "zaiko": 0}, {"id": 59, "name": "Slera Pedas Hot Semur Chicken Flavour", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 60, "name": "Selera Pedas Hot Gulai Chicken Flavour", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 61, "name": "Mi Goreng Perisa Asli", "price": "¥199", "category": "Indonesian", "zaiko": 0}, {"id": 62, "name": "RAYO GUNDRUK", "price": "¥440", "category": "Nepali", "zaiko": 0}, {"id": 63, "name": "Bhumi Ghundruk", "price": "¥420", "category": "Nepali", "zaiko": 0}, {"id": 64, "name": "Gundhruk", "price": "¥450", "category": "Nepali", "zaiko": 0}, {"id": 65, "name": "Paneer 1kg", "price": "¥1,950", "category": "Nepali", "zaiko": 0}, {"id": 66, "name": "Kodoko 1kg", "price": "¥650", "category": "Nepali", "zaiko": 0}, {"id": 67, "name": "Nepali Dalmoth 1kg", "price": "¥880", "category": "Nepali", "zaiko": 0}, {"id": 68, "name": "Bumbu Kare Spice Mix", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 69, "name": "Bumbu Ayam Goreng", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 70, "name": "Bumbu Rica-Rica", "price": "¥295", "category": "Indonesian", "zaiko": 0}, {"id": 71, "name": "Current Noodle", "price": "¥125", "category": "Nepali", "zaiko": 0}, {"id": 72, "name": "Coconut Fine Ambika 500g", "price": "¥750", "category": "Nepali", "zaiko": 0}, {"id": 73, "name": "Masala Tea 200g", "price": "¥380", "category": "Nepali", "zaiko": 0}, {"id": 74, "name": "Tokla Tea", "price": "¥360", "category": "Nepali", "zaiko": 0}, {"id": 75, "name": "Current Noodles 5p", "price": "¥590", "category": "Nepali", "zaiko": 0}, {"id": 76, "name": "Current Noodle 2x Spicy 5p", "price": "¥610", "category": "Nepali", "zaiko": 0}, {"id": 77, "name": "Coconut Fine 500g Vi", "price": "¥680", "category": "Nepali", "zaiko": 0}, {"id": 78, "name": "Beaten Rice 450g", "price": "¥480", "category": "Nepali", "zaiko": 0}, {"id": 79, "name": "Wai Wai 1 Box", "price": "¥1,660", "category": "Nepali", "zaiko": 0}, {"id": 80, "name": "Amma Ko Achar Garlic Pickles", "price": "¥1,090", "category": "Nepali", "zaiko": 0}, {"id": 81, "name": "Amma Ko Achar Hot Mango Pickle", "price": "¥1,090", "category": "Nepali", "zaiko": 0}, {"id": 82, "name": "Baral Dalla Pickles", "price": "¥800", "category": "Nepali", "zaiko": 0}, {"id": 83, "name": "Cheera Beaten Rice 1kg", "price": "¥890", "category": "Nepali", "zaiko": 0}, {"id": 84, "name": "WAI WAI Noodles", "price": "-", "category": "Nepali", "zaiko": 0}, {"id": 85, "name": "Ambika Fresh Atta 1kg", "price": "¥380", "category": "Nepali", "zaiko": 0}, {"id": 86, "name": "Suji Ambika", "price": "¥395", "category": "Nepali", "zaiko": 0}, {"id": 87, "name": "Kodoko Ambika 500g", "price": "¥380", "category": "Nepali", "zaiko": 0}, {"id": 88, "name": "Chicken Karage", "price": "¥550", "category": "Restaurant", "zaiko": 0}, {"id": 89, "name": "Cheese Potato 2 Pie", "price": "¥250", "category": "Restaurant", "zaiko": 0}, {"id": 90, "name": "Momo", "price": "-", "category": "Restaurant", "zaiko": 0}, {"id": 91, "name": "Momo Fries", "price": "-", "category": "Restaurant", "zaiko": 0}, {"id": 92, "name": "Potato Fries", "price": "-", "category": "Restaurant", "zaiko": 0}, {"id": 93, "name": "Drinks", "price": "-", "category": "Restaurant", "zaiko": 0}, {"id": 94, "name": "Chicken Veg Noodles", "price": "¥600", "category": "Restaurant", "zaiko": 0}, {"id": 95, "name": "Zit", "price": "¥160", "category": "Nepali", "zaiko": 0}, {"id": 96, "name": "Parachute Oil", "price": "¥495", "category": "Health Care", "zaiko": 0}, {"id": 97, "name": "FOGG ROYAL", "price": "¥950", "category": "Health Care", "zaiko": 0}, {"id": 98, "name": "FOGG MAJESTIC", "price": "¥950", "category": "Health Care", "zaiko": 0}, {"id": 99, "name": "Sunsilk Shampoo", "price": "-", "category": "Health Care", "zaiko": 0}, {"id": 100, "name": "Vaseline", "price": "¥780", "category": "Health Care", "zaiko": 0}, {"id": 101, "name": "Navaratna Oil", "price": "¥650", "category": "Health Care", "zaiko": 0}, {"id": 102, "name": "Shampoo Head & Shoulder", "price": "¥1,050", "category": "Health Care", "zaiko": 0}, {"id": 103, "name": "Coconut Fine Sri Lanka", "price": "¥770", "category": "Sri Lanka", "zaiko": 0}, {"id": 104, "name": "WIJAYA PEPPER", "price": "¥0", "category": "Sri Lanka", "zaiko": 0}, {"id": 105, "name": "Nivea Men", "price": "-", "category": "Health Care", "zaiko": 0}, {"id": 106, "name": "Dettol", "price": "¥690", "category": "Health Care", "zaiko": 0}, {"id": 107, "name": "Fogg Marco", "price": "¥950", "category": "Health Care", "zaiko": 0}, {"id": 108, "name": "Fogg Absolute", "price": "¥950", "category": "Health Care", "zaiko": 0}, {"id": 109, "name": "Fogg Master", "price": "¥950", "category": "Health Care", "zaiko": 0}, {"id": 110, "name": "Olive Chutney", "price": "¥330", "category": "Pickles", "zaiko": 0}, {"id": 111, "name": "Dalla Pickle in Oil Aamako", "price": "¥999", "category": "Pickles", "zaiko": 0}, {"id": 112, "name": "Garlic Pickle Vishwas", "price": "¥495", "category": "Pickles", "zaiko": 0}, {"id": 113, "name": "Ruchi Olive Pickle", "price": "¥470", "category": "Pickles", "zaiko": 0}, {"id": 114, "name": "Pickle Garlic 400g", "price": "¥460", "category": "Pickles", "zaiko": 0}, {"id": 115, "name": "Green Chilly Pickles 400g", "price": "¥490", "category": "Pickles", "zaiko": 0}, {"id": 116, "name": "Lime Pickles 400g", "price": "¥490", "category": "Pickles", "zaiko": 0}, {"id": 117, "name": "Mango Pickles Ruchi", "price": "¥470", "category": "Pickles", "zaiko": 0}, {"id": 118, "name": "Ambika Mix Pickles", "price": "¥480", "category": "Pickles", "zaiko": 0}, {"id": 119, "name": "Butter Cookies", "price": "¥350", "category": "Snacks", "zaiko": 0}, {"id": 120, "name": "Milk Short Cake", "price": "¥280", "category": "Snacks", "zaiko": 0}, {"id": 121, "name": "Mixed Sweet", "price": "¥1,050", "category": "Snacks", "zaiko": 0}, {"id": 122, "name": "Sondesh", "price": "¥1,200", "category": "Snacks", "zaiko": 0}, {"id": 123, "name": "Rusky Biscuit", "price": "¥300", "category": "Snacks", "zaiko": 0}, {"id": 124, "name": "Mix Nuts", "price": "¥995", "category": "Snacks", "zaiko": 0}, {"id": 125, "name": "Ruchi Hot Chanachur 300g", "price": "¥450", "category": "Snacks", "zaiko": 0}, {"id": 126, "name": "Butter Cookies 900g", "price": "¥660", "category": "Snacks", "zaiko": 0}, {"id": 127, "name": "Coconut Cookies 900g", "price": "¥680", "category": "Snacks", "zaiko": 0}, {"id": 128, "name": "Salted Cookies", "price": "¥680", "category": "Snacks", "zaiko": 0}, {"id": 129, "name": "Sweet Tamarind", "price": "¥580", "category": "Snacks", "zaiko": 0}, {"id": 130, "name": "MIX PICKLE", "price": "¥350", "category": "Pickles", "zaiko": 0}, {"id": 131, "name": "CHALTA PICKLE", "price": "¥330", "category": "Pickles", "zaiko": 0}, {"id": 132, "name": "Whole Dill Pickles", "price": "¥420", "category": "Pickles", "zaiko": 0}, {"id": 133, "name": "Sliced Dill Pickle", "price": "¥460", "category": "Pickles", "zaiko": 0}, {"id": 134, "name": "Mango Pickle Ambika", "price": "¥465", "category": "Pickles", "zaiko": 0}, {"id": 135, "name": "Dalla & Garlic Pickle", "price": "¥999", "category": "Pickles", "zaiko": 0}, {"id": 136, "name": "Paicho Mix Pickle", "price": "¥780", "category": "Pickles", "zaiko": 0}, {"id": 137, "name": "Timmur Ko Chop", "price": "¥780", "category": "Pickles", "zaiko": 0}, {"id": 138, "name": "PLUM CHUTNEY", "price": "¥330", "category": "Pickles", "zaiko": 0}, {"id": 139, "name": "BOMBAY MIX CHANACHUR", "price": "¥220", "category": "Snacks", "zaiko": 0}, {"id": 140, "name": "Taste Chanachur Solder Bengali", "price": "¥215", "category": "Snacks", "zaiko": 0}, {"id": 141, "name": "Soan Pabdi", "price": "¥430", "category": "Snacks", "zaiko": 0}, {"id": 142, "name": "CURRENT POTATO CRACKER", "price": "¥180", "category": "Snacks", "zaiko": 0}, {"id": 143, "name": "Fried Moong Dal", "price": "¥220", "category": "Snacks", "zaiko": 0}, {"id": 144, "name": "Multigrain Cookies", "price": "¥295", "category": "Snacks", "zaiko": 0}, {"id": 145, "name": "KHATTA MEETHA BC Bhikharam 1", "price": "¥240", "category": "Snacks", "zaiko": 0}, {"id": 146, "name": "Ambika Uadad Papad", "price": "¥250", "category": "Snacks", "zaiko": 0}, {"id": 147, "name": "Peanut Butter Cookies", "price": "¥295", "category": "Snacks", "zaiko": 0}, {"id": 148, "name": "Milk Toffee", "price": "¥470", "category": "Snacks", "zaiko": 0}, {"id": 149, "name": "Muri Toast", "price": "¥350", "category": "Snacks", "zaiko": 0}, {"id": 150, "name": "Rabee Dates 1kg", "price": "¥950", "category": "Snacks", "zaiko": 0}, {"id": 151, "name": "Deglet Nour Dates 1kg", "price": "¥850", "category": "Snacks", "zaiko": 0}, {"id": 152, "name": "Wafers Vanilla", "price": "¥180", "category": "Snacks", "zaiko": 0}, {"id": 153, "name": "Wafers Chocolate", "price": "¥180", "category": "Snacks", "zaiko": 0}, {"id": 154, "name": "Good Day Biscuit", "price": "¥180", "category": "Snacks", "zaiko": 0}, {"id": 155, "name": "Bela Biscuit", "price": "¥350", "category": "Snacks", "zaiko": 0}, {"id": 156, "name": "Coconut Cookies", "price": "¥350", "category": "Snacks", "zaiko": 0}, {"id": 157, "name": "Dettol Soap", "price": "¥290", "category": "Health Care", "zaiko": 0}, {"id": 158, "name": "Life Boy Soap", "price": "-", "category": "Health Care", "zaiko": 0}, {"id": 159, "name": "CloseUp", "price": "¥570", "category": "Health Care", "zaiko": 0}, {"id": 160, "name": "Red Dabur Pest", "price": "¥550", "category": "Health Care", "zaiko": 0}, {"id": 161, "name": "Pepsodent", "price": "¥570", "category": "Health Care", "zaiko": 0}, {"id": 162, "name": "Colgate", "price": "¥580", "category": "Health Care", "zaiko": 0}, {"id": 163, "name": "Moove", "price": "¥620", "category": "Health Care", "zaiko": 0}, {"id": 164, "name": "Sancho", "price": "¥300", "category": "Health Care", "zaiko": 0}, {"id": 165, "name": "Almond Drops", "price": "¥650", "category": "Health Care", "zaiko": 0}, {"id": 166, "name": "Motichurer Laddu", "price": "¥980", "category": "Snacks", "zaiko": 0}, {"id": 167, "name": "Roshmalai", "price": "¥1,050", "category": "Snacks", "zaiko": 0}, {"id": 168, "name": "Gulab Jamun", "price": "¥990", "category": "Snacks", "zaiko": 0}, {"id": 169, "name": "Kalojam", "price": "¥1,120", "category": "Snacks", "zaiko": 0}, {"id": 170, "name": "Chanar Monjury", "price": "¥1,125", "category": "Snacks", "zaiko": 0}, {"id": 171, "name": "Lemon Puff Biscuit", "price": "¥280", "category": "Snacks", "zaiko": 0}, {"id": 172, "name": "Banoful Dry Cake", "price": "¥460", "category": "Snacks", "zaiko": 0}, {"id": 173, "name": "Kashyap Namkeen", "price": "¥350", "category": "Snacks", "zaiko": 0}, {"id": 174, "name": "Aloo Bhujia", "price": "¥260", "category": "Snacks", "zaiko": 0}, {"id": 175, "name": "Achair Sticks Chips", "price": "¥195", "category": "Snacks", "zaiko": 0}, {"id": 176, "name": "Current Hot Lemon Chips", "price": "¥180", "category": "Snacks", "zaiko": 0}, {"id": 177, "name": "Laddu Til Gud", "price": "¥480", "category": "Snacks", "zaiko": 0}, {"id": 178, "name": "Ajwa Khejur", "price": "¥520", "category": "Snacks", "zaiko": 0}, {"id": 179, "name": "Almond", "price": "¥950", "category": "Snacks", "zaiko": 0}, {"id": 180, "name": "Sweet Chom Chom 500g", "price": "¥1,120", "category": "Snacks", "zaiko": 0}, {"id": 181, "name": "Jilabi", "price": "¥480", "category": "Snacks", "zaiko": 0}, {"id": 182, "name": "Jack Fish", "price": "¥420", "category": "Snacks", "zaiko": 0}, {"id": 183, "name": "Roasted Chana", "price": "¥270", "category": "Snacks", "zaiko": 0}, {"id": 184, "name": "Pappadam", "price": "¥195", "category": "Snacks", "zaiko": 0}, {"id": 185, "name": "Dhungri", "price": "¥275", "category": "Snacks", "zaiko": 0}, {"id": 186, "name": "Bhola", "price": "¥45", "category": "Snacks", "zaiko": 0}, {"id": 187, "name": "Nepali Dal Moth", "price": "¥220", "category": "Snacks", "zaiko": 0}, {"id": 188, "name": "Fried Green Peas", "price": "¥135", "category": "Snacks", "zaiko": 0}, {"id": 189, "name": "Potato Chips", "price": "¥80", "category": "Snacks", "zaiko": 0}, {"id": 190, "name": "Tirsana Salted Peanut 300g", "price": "¥460", "category": "Snacks", "zaiko": 0}, {"id": 191, "name": "Raisin Kismis 100g", "price": "¥210", "category": "Snacks", "zaiko": 0}, {"id": 192, "name": "Raisin Kismis 50g", "price": "¥120", "category": "Snacks", "zaiko": 0}, {"id": 193, "name": "Rosika Dalmoth 1000g", "price": "¥1,250", "category": "Snacks", "zaiko": 0}, {"id": 194, "name": "Kismis Green Raisin 1kg", "price": "¥1,360", "category": "Snacks", "zaiko": 0}, {"id": 195, "name": "MR. Noodles", "price": "¥130", "category": "Snacks", "zaiko": 0}, {"id": 196, "name": "Kurmure Time Pass", "price": "¥170", "category": "Snacks", "zaiko": 0}, {"id": 197, "name": "Coconut Milk Powder 300g", "price": "¥1,150", "category": "Snacks", "zaiko": 0}, {"id": 198, "name": "Spicy Instant Fish", "price": "¥265", "category": "Snacks", "zaiko": 0}, {"id": 199, "name": "Ruchi Chanachur BBQ", "price": "¥215", "category": "Snacks", "zaiko": 0}, {"id": 200, "name": "Nepali Dalmoth Hot", "price": "¥300", "category": "Snacks", "zaiko": 0}, {"id": 201, "name": "Moon Dates Khejur", "price": "¥700", "category": "Snacks", "zaiko": 0}, {"id": 202, "name": "Ruchi Hot Chanachur", "price": "¥230", "category": "Snacks", "zaiko": 0}, {"id": 203, "name": "Furandana 400g", "price": "¥470", "category": "Snacks", "zaiko": 0}, {"id": 204, "name": "Flattened Rice Cheera 500g", "price": "¥480", "category": "Snacks", "zaiko": 0}, {"id": 205, "name": "Coconut Rock", "price": "¥470", "category": "Snacks", "zaiko": 0}, {"id": 206, "name": "Kurkure Masala Chips", "price": "¥170", "category": "Snacks", "zaiko": 0}, {"id": 207, "name": "Papad Udad Small Lijjat 200g", "price": "¥400", "category": "Snacks", "zaiko": 0}, {"id": 208, "name": "Papad Punjabi Lijjat 200g", "price": "¥400", "category": "Snacks", "zaiko": 0}, {"id": 209, "name": "Puffed Rice 200g MURI", "price": "¥280", "category": "Snacks", "zaiko": 0}, {"id": 210, "name": "Butter Cookies 390g", "price": "¥390", "category": "Snacks", "zaiko": 0}, {"id": 211, "name": "Coconut Soan Pabdi", "price": "¥450", "category": "Snacks", "zaiko": 0}, {"id": 212, "name": "Moong Dal Fries", "price": "¥220", "category": "Snacks", "zaiko": 0}, {"id": 213, "name": "White Chana", "price": "¥470", "category": "Lentils", "zaiko": 0}, {"id": 214, "name": "White Peas JB", "price": "¥520", "category": "Lentils", "zaiko": 0}, {"id": 215, "name": "White Peas Vis", "price": "¥550", "category": "Lentils", "zaiko": 0}, {"id": 216, "name": "Chawla 1kg", "price": "¥550", "category": "Lentils", "zaiko": 0}, {"id": 217, "name": "Mash Dal Urad Dal 1kg", "price": "¥500", "category": "Lentils", "zaiko": 0}, {"id": 218, "name": "Soyabean 500g", "price": "¥490", "category": "Lentils", "zaiko": 0}, {"id": 219, "name": "Kwati 1kg Mix Beans", "price": "¥490", "category": "Lentils", "zaiko": 0}, {"id": 220, "name": "Black Chana 350g", "price": "¥350", "category": "Lentils", "zaiko": 0}, {"id": 221, "name": "Masoor Dal Split", "price": "¥365", "category": "Lentils", "zaiko": 0}, {"id": 222, "name": "Cashew Nut 500g", "price": "¥670", "category": "Lentils", "zaiko": 0}, {"id": 223, "name": "Mung Green Silka 1kg", "price": "¥420", "category": "Lentils", "zaiko": 0}, {"id": 224, "name": "Masoor Dal With Skin 1kg", "price": "¥490", "category": "Lentils", "zaiko": 0}, {"id": 225, "name": "Red Kidney Bean", "price": "¥480", "category": "Lentils", "zaiko": 0}, {"id": 226, "name": "Masoor Dal BD", "price": "¥450", "category": "Lentils", "zaiko": 0}, {"id": 227, "name": "Mash Dal 1kg", "price": "¥495", "category": "Lentils", "zaiko": 0}, {"id": 228, "name": "Gahat Dal 1kg", "price": "¥770", "category": "Lentils", "zaiko": 0}, {"id": 229, "name": "Toor Dal 1kg", "price": "¥675", "category": "Lentils", "zaiko": 0}, {"id": 230, "name": "Black Chana 1kg", "price": "¥380", "category": "Lentils", "zaiko": 0}, {"id": 231, "name": "Chana Dal 1kg", "price": "¥440", "category": "Lentils", "zaiko": 0}, {"id": 232, "name": "Mung Dal 1kg Yellow", "price": "¥595", "category": "Lentils", "zaiko": 0}, {"id": 233, "name": "Masoor Whole 1kg", "price": "¥350", "category": "Lentils", "zaiko": 0}, {"id": 234, "name": "Mix Dal 1kg", "price": "¥495", "category": "Lentils", "zaiko": 0}, {"id": 235, "name": "Soya Bean 1kg", "price": "¥500", "category": "Lentils", "zaiko": 0}, {"id": 236, "name": "Green Moong Dal 1kg", "price": "¥480", "category": "Lentils", "zaiko": 0}, {"id": 237, "name": "Dry Pangas Smoked Fish 500g", "price": "¥980", "category": "Dry Fish", "zaiko": 0}, {"id": 238, "name": "Dry Shrimp 200g", "price": "¥480", "category": "Dry Fish", "zaiko": 0}, {"id": 239, "name": "Dry Loitta Sutki", "price": "¥550", "category": "Dry Fish", "zaiko": 0}, {"id": 240, "name": "Kasai 200g", "price": "¥450", "category": "Dry Fish", "zaiko": 0}, {"id": 241, "name": "Dry Keski", "price": "¥490", "category": "Dry Fish", "zaiko": 0}, {"id": 242, "name": "Dry Kaski", "price": "¥580", "category": "Dry Fish", "zaiko": 0}, {"id": 243, "name": "Ume Soda", "price": "¥65", "category": "Drinks", "zaiko": 0}, {"id": 244, "name": "Tea Whole Ispahani 400g", "price": "¥580", "category": "Drinks", "zaiko": 0}, {"id": 245, "name": "Gran Tea Lemon Tea", "price": "¥65", "category": "Drinks", "zaiko": 0}, {"id": 246, "name": "Quality Coffee Yellow", "price": "¥60", "category": "Drinks", "zaiko": 0}, {"id": 247, "name": "Quality Coffee Red", "price": "¥60", "category": "Drinks", "zaiko": 0}, {"id": 248, "name": "Quality Coffee Black", "price": "¥60", "category": "Drinks", "zaiko": 0}, {"id": 249, "name": "Coconut Whole", "price": "¥500", "category": "Frozen", "zaiko": 0}, {"id": 250, "name": "Lychee 500g", "price": "¥395", "category": "Frozen", "zaiko": 0}, {"id": 251, "name": "Shami Kebab Masala", "price": "¥275", "category": "Frozen", "zaiko": 0}, {"id": 252, "name": "Whole Ginger", "price": "¥260", "category": "Frozen", "zaiko": 0}, {"id": 253, "name": "Jackfruit", "price": "¥600", "category": "Frozen", "zaiko": 0}, {"id": 254, "name": "Mango Chunks", "price": "¥520", "category": "Frozen", "zaiko": 0}, {"id": 255, "name": "Mango Halves", "price": "¥470", "category": "Frozen", "zaiko": 0}, {"id": 256, "name": "Green Olive Whole 300g", "price": "¥375", "category": "Frozen", "zaiko": 0}, {"id": 257, "name": "Mango Whole Small Size", "price": "¥490", "category": "Frozen", "zaiko": 0}, {"id": 258, "name": "Banana", "price": "¥660", "category": "Frozen", "zaiko": 0}, {"id": 259, "name": "Mix Masala Powder 500g", "price": "¥700", "category": "Spices", "zaiko": 0}, {"id": 260, "name": "Cumin Powder 500g", "price": "¥880", "category": "Spices", "zaiko": 0}, {"id": 261, "name": "Mix Masala Whole", "price": "¥380", "category": "Spices", "zaiko": 0}, {"id": 262, "name": "Cumin Whole 100g", "price": "¥250", "category": "Spices", "zaiko": 0}, {"id": 263, "name": "Dry Chilli Whole 50g", "price": "¥195", "category": "Spices", "zaiko": 0}, {"id": 264, "name": "Abir", "price": "¥390", "category": "Spices", "zaiko": 0}, {"id": 265, "name": "Shan Biriyani Masala", "price": "¥270", "category": "Spices", "zaiko": 0}, {"id": 266, "name": "Ambika Dry Chilli 250g", "price": "¥680", "category": "Spices", "zaiko": 0}, {"id": 267, "name": "Mixed Olive", "price": "¥850", "category": "Spices", "zaiko": 0}, {"id": 268, "name": "Radhuni Khichuri Mix", "price": "¥580", "category": "Spices", "zaiko": 0}, {"id": 269, "name": "Cumin Whole 1kg", "price": "¥1,350", "category": "Spices", "zaiko": 0}, {"id": 270, "name": "Coriander Powder 500g", "price": "¥480", "category": "Spices", "zaiko": 0}, {"id": 271, "name": "Green Cardamom Powder 50g", "price": "¥580", "category": "Spices", "zaiko": 0}, {"id": 272, "name": "Radhuni Chicken Curry Masala", "price": "¥265", "category": "Spices", "zaiko": 0}, {"id": 273, "name": "Joyful Nutmeg Whole 25g", "price": "¥320", "category": "Spices", "zaiko": 0}, {"id": 274, "name": "Ambika Cumin Powder 100g", "price": "¥330", "category": "Spices", "zaiko": 0}, {"id": 275, "name": "Ambika Garam Masala", "price": "¥350", "category": "Spices", "zaiko": 0}, {"id": 276, "name": "Turmeric Powder 500g", "price": "¥650", "category": "Spices", "zaiko": 0}, {"id": 277, "name": "Panch Phoron", "price": "¥450", "category": "Spices", "zaiko": 0}, {"id": 278, "name": "Cinnamon Sticks 500g", "price": "¥1,400", "category": "Spices", "zaiko": 0}, {"id": 279, "name": "Meat Masala Vishwas", "price": "¥300", "category": "Spices", "zaiko": 0}, {"id": 280, "name": "Black Pepper Whole 500g", "price": "¥1,650", "category": "Spices", "zaiko": 0}, {"id": 281, "name": "White Pepper", "price": "¥420", "category": "Spices", "zaiko": 0}, {"id": 282, "name": "MDH Bombay Biriyani", "price": "¥330", "category": "Spices", "zaiko": 0}, {"id": 283, "name": "Shan Tandoori Masala", "price": "¥270", "category": "Spices", "zaiko": 0}, {"id": 284, "name": "Cinnamon Steak 100g", "price": "¥280", "category": "Spices", "zaiko": 0}, {"id": 285, "name": "Radhuni Roast Masala", "price": "¥270", "category": "Spices", "zaiko": 0}, {"id": 286, "name": "Lemon Grass Cut 500g", "price": "¥450", "category": "Spices", "zaiko": 0}, {"id": 287, "name": "Methi 100g", "price": "¥350", "category": "Spices", "zaiko": 0}, {"id": 288, "name": "Mustard Seed Yellow 100g", "price": "¥250", "category": "Spices", "zaiko": 0}, {"id": 289, "name": "Paprika Spain 1kg", "price": "¥1,650", "category": "Spices", "zaiko": 0}, {"id": 290, "name": "Paprika Spain 100g", "price": "¥295", "category": "Spices", "zaiko": 0}, {"id": 291, "name": "White Pepper Powder 500g", "price": "¥1,750", "category": "Spices", "zaiko": 0}, {"id": 292, "name": "Curry Leaves 20g", "price": "¥195", "category": "Spices", "zaiko": 0}, {"id": 293, "name": "Chat Masala Vishwas 100g", "price": "¥290", "category": "Spices", "zaiko": 0}, {"id": 294, "name": "Kitchen King Masala Vishwas", "price": "¥280", "category": "Spices", "zaiko": 0}, {"id": 295, "name": "Atta 1kg", "price": "¥370", "category": "Grocery", "zaiko": 0}, {"id": 296, "name": "Ashirbad Atta 1kg", "price": "¥530", "category": "Grocery", "zaiko": 0}, {"id": 297, "name": "Horlick", "price": "¥990", "category": "Grocery", "zaiko": 0}, {"id": 298, "name": "Maggi Noodles", "price": "¥390", "category": "Grocery", "zaiko": 0}, {"id": 299, "name": "Green Peas Dry 1kg", "price": "¥570", "category": "Grocery", "zaiko": 0}, {"id": 300, "name": "Raisin Kismis 500g", "price": "¥950", "category": "Grocery", "zaiko": 0}, {"id": 301, "name": "Sabudana 1kg", "price": "¥670", "category": "Grocery", "zaiko": 0}, {"id": 302, "name": "Salt 1kg", "price": "¥120", "category": "Grocery", "zaiko": 0}, {"id": 303, "name": "Jagaimo Aloo 1kg", "price": "¥320", "category": "Grocery", "zaiko": 0}, {"id": 304, "name": "Mustard Oil 500ml", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 305, "name": "Moon Dates Branched Khejur", "price": "¥520", "category": "Grocery", "zaiko": 0}, {"id": 306, "name": "Moyda Flour 1kg", "price": "¥370", "category": "Grocery", "zaiko": 0}, {"id": 307, "name": "Kasoori Methi 100g", "price": "¥290", "category": "Grocery", "zaiko": 0}, {"id": 308, "name": "Isabgol", "price": "¥395", "category": "Grocery", "zaiko": 0}, {"id": 309, "name": "Rio Tomato Cut", "price": "¥160", "category": "Grocery", "zaiko": 0}, {"id": 310, "name": "Tamanegi Onion 1kg", "price": "¥250", "category": "Grocery", "zaiko": 0}, {"id": 311, "name": "Atta HB", "price": "¥1,350", "category": "Grocery", "zaiko": 0}, {"id": 312, "name": "Jus Mango Juice", "price": "¥160", "category": "Grocery", "zaiko": 0}, {"id": 313, "name": "Fresh Coconut Juice", "price": "¥160", "category": "Grocery", "zaiko": 0}, {"id": 314, "name": "Milk Tea", "price": "¥250", "category": "Grocery", "zaiko": 0}, {"id": 315, "name": "Mango Whole", "price": "¥600", "category": "Grocery", "zaiko": 0}, {"id": 316, "name": "Laccha Semai", "price": "¥295", "category": "Grocery", "zaiko": 0}, {"id": 317, "name": "Jalapeno", "price": "¥2,500", "category": "Grocery", "zaiko": 0}, {"id": 318, "name": "Baking Powder 2kg", "price": "¥2,950", "category": "Grocery", "zaiko": 0}, {"id": 319, "name": "Mustard Oil 250ml", "price": "¥350", "category": "Grocery", "zaiko": 0}, {"id": 320, "name": "Moong Dal KG Yellow Vishwas", "price": "¥495", "category": "Grocery", "zaiko": 0}, {"id": 321, "name": "Al-Mani Maida", "price": "¥370", "category": "Grocery", "zaiko": 0}, {"id": 322, "name": "Rice Flour Coarse", "price": "¥650", "category": "Grocery", "zaiko": 0}, {"id": 323, "name": "Soya Chunk 200g", "price": "¥320", "category": "Grocery", "zaiko": 0}, {"id": 324, "name": "Cashewnut Whole", "price": "¥1,290", "category": "Grocery", "zaiko": 0}, {"id": 325, "name": "Peanuts", "price": "¥560", "category": "Grocery", "zaiko": 0}, {"id": 326, "name": "Taza Cha 200g", "price": "¥350", "category": "Grocery", "zaiko": 0}, {"id": 327, "name": "Ispahani Mirzapur Cha 200g", "price": "¥350", "category": "Grocery", "zaiko": 0}, {"id": 328, "name": "Mitha Soda 1kg", "price": "¥750", "category": "Grocery", "zaiko": 0}, {"id": 329, "name": "Soya Nuggets Raj Kamal", "price": "¥295", "category": "Grocery", "zaiko": 0}, {"id": 330, "name": "Coconut Whole Dry", "price": "¥650", "category": "Grocery", "zaiko": 0}, {"id": 331, "name": "Long Semai Flandana", "price": "¥280", "category": "Grocery", "zaiko": 0}, {"id": 332, "name": "Peas Green Dry Whole 1kg", "price": "¥490", "category": "Grocery", "zaiko": 0}, {"id": 333, "name": "Dry Chilli 100g", "price": "¥360", "category": "Grocery", "zaiko": 0}, {"id": 334, "name": "Chepa Shutki", "price": "¥599", "category": "Grocery", "zaiko": 0}, {"id": 335, "name": "Current Achari Sticks", "price": "¥195", "category": "Grocery", "zaiko": 0}, {"id": 336, "name": "BBQ Tandoori Masala Vishwas 100g", "price": "¥275", "category": "Grocery", "zaiko": 0}, {"id": 337, "name": "Black Salt", "price": "¥295", "category": "Grocery", "zaiko": 0}, {"id": 338, "name": "Natural Jaggery Cubes Gur", "price": "¥595", "category": "Grocery", "zaiko": 0}, {"id": 339, "name": "Pure Honey 250g", "price": "¥270", "category": "Grocery", "zaiko": 0}, {"id": 340, "name": "Pure Honey 500g", "price": "¥720", "category": "Grocery", "zaiko": 0}, {"id": 341, "name": "Pure Honey 1000g", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 342, "name": "Sugar 1kg", "price": "¥320", "category": "Grocery", "zaiko": 0}, {"id": 343, "name": "Atta HB 10kg", "price": "¥2,590", "category": "Grocery", "zaiko": 0}, {"id": 344, "name": "Kala Chana 1kg", "price": "¥450", "category": "Grocery", "zaiko": 0}, {"id": 345, "name": "Ajinomoto 1kg", "price": "¥950", "category": "Grocery", "zaiko": 0}, {"id": 346, "name": "Puffed Rice Muri 400g", "price": "¥540", "category": "Grocery", "zaiko": 0}, {"id": 347, "name": "Rose Marry 500g", "price": "¥1,450", "category": "Grocery", "zaiko": 0}, {"id": 348, "name": "Dates Palmador", "price": "¥580", "category": "Grocery", "zaiko": 0}, {"id": 349, "name": "Peeled Tomatoes", "price": "¥180", "category": "Grocery", "zaiko": 0}, {"id": 350, "name": "Pinto Beans", "price": "¥495", "category": "Grocery", "zaiko": 0}, {"id": 351, "name": "Rice Powder Ambika", "price": "¥795", "category": "Grocery", "zaiko": 0}, {"id": 352, "name": "Besan Ambika", "price": "¥470", "category": "Grocery", "zaiko": 0}, {"id": 353, "name": "Chilli Powder Ambika", "price": "¥770", "category": "Grocery", "zaiko": 0}, {"id": 354, "name": "Mustard Oil 1L", "price": "¥950", "category": "Grocery", "zaiko": 0}, {"id": 355, "name": "Atta 5kg Ambika", "price": "¥1,550", "category": "Grocery", "zaiko": 0}, {"id": 356, "name": "Condense Milk 480g", "price": "¥685", "category": "Grocery", "zaiko": 0}, {"id": 357, "name": "Nescafe Classic Blend", "price": "¥620", "category": "Grocery", "zaiko": 0}, {"id": 358, "name": "Whole Tomato Paste 400g", "price": "¥220", "category": "Grocery", "zaiko": 0}, {"id": 359, "name": "Red Wheat Ruti", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 360, "name": "Corn Grits", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 361, "name": "Corn Powder", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 362, "name": "2pm 5p", "price": "¥610", "category": "Grocery", "zaiko": 0}, {"id": 363, "name": "Cheese 1kg", "price": "¥1,200", "category": "Grocery", "zaiko": 0}, {"id": 364, "name": "Atta 5kg JB", "price": "¥1,450", "category": "Grocery", "zaiko": 0}, {"id": 365, "name": "Basil Seed", "price": "¥350", "category": "Grocery", "zaiko": 0}, {"id": 366, "name": "Burcu Tomato Paste", "price": "¥490", "category": "Grocery", "zaiko": 0}, {"id": 367, "name": "Cheese Potato", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 368, "name": "Royal Palm Dates / Deglet Hour Dates", "price": "¥550", "category": "Grocery", "zaiko": 0}, {"id": 369, "name": "Gazelle Medjool Dates", "price": "¥950", "category": "Grocery", "zaiko": 0}, {"id": 370, "name": "Besan Super Fine 907g", "price": "¥750", "category": "Grocery", "zaiko": 0}, {"id": 371, "name": "Sugar Powder 1kg", "price": "¥570", "category": "Grocery", "zaiko": 0}, {"id": 372, "name": "Sugar Gray 1kg", "price": "¥350", "category": "Grocery", "zaiko": 0}, {"id": 373, "name": "Coco Grosso", "price": "¥470", "category": "Grocery", "zaiko": 0}, {"id": 374, "name": "Chicken Leg Cut 1kg", "price": "¥890", "category": "Meat", "zaiko": 0}, {"id": 375, "name": "Chicken Whole Cut 1kg", "price": "¥650", "category": "Meat", "zaiko": 0}, {"id": 376, "name": "Mutton Boneless 1kg", "price": "¥2,150", "category": "Meat", "zaiko": 0}, {"id": 377, "name": "Beef Tongue", "price": "¥1,680", "category": "Meat", "zaiko": 0}, {"id": 378, "name": "Chicken Leg 1kg", "price": "¥980", "category": "Meat", "zaiko": 0}, {"id": 379, "name": "Whole Chicken 1000g", "price": "¥670", "category": "Meat", "zaiko": 0}, {"id": 380, "name": "Hyakula 1kg", "price": "¥1,450", "category": "Meat", "zaiko": 0}, {"id": 381, "name": "Lamb With Bone 1kg", "price": "¥1,430", "category": "Meat", "zaiko": 0}, {"id": 382, "name": "Chicken Wings 900g", "price": "¥750", "category": "Meat", "zaiko": 0}, {"id": 383, "name": "Mix Bakra 1kg", "price": "¥1,450", "category": "Meat", "zaiko": 0}, {"id": 384, "name": "Mix Bhutun 1kg", "price": "¥1,180", "category": "Meat", "zaiko": 0}, {"id": 385, "name": "Beef With Bone JP", "price": "¥1,650", "category": "Meat", "zaiko": 0}, {"id": 386, "name": "Beef Shina 1kg Cheast", "price": "¥1,750", "category": "Meat", "zaiko": 0}, {"id": 387, "name": "Beef Liver", "price": "¥950", "category": "Meat", "zaiko": 0}, {"id": 388, "name": "Sausage Chicken", "price": "¥350", "category": "Meat", "zaiko": 0}, {"id": 389, "name": "Chicken Mince Keema", "price": "¥695", "category": "Meat", "zaiko": 0}, {"id": 390, "name": "Beef With Bone HB 1kg", "price": "¥1,690", "category": "Meat", "zaiko": 0}, {"id": 391, "name": "Beef Mince HB 1kg", "price": "¥2,350", "category": "Meat", "zaiko": 0}, {"id": 392, "name": "Hard Chicken Cut 1kg", "price": "¥600", "category": "Meat", "zaiko": 0}, {"id": 393, "name": "Hard Chicken Whole", "price": "¥610", "category": "Meat", "zaiko": 0}, {"id": 394, "name": "Chicken Boneless Momo Nik", "price": "¥1,950", "category": "Meat", "zaiko": 0}, {"id": 395, "name": "Mutton With Bone JB 1kg", "price": "¥1,450", "category": "Meat", "zaiko": 0}, {"id": 396, "name": "Beef Boneless Cut 1kg", "price": "¥2,350", "category": "Meat", "zaiko": 0}, {"id": 397, "name": "Goat With Skin Padma 1kg", "price": "¥1,650", "category": "Meat", "zaiko": 0}, {"id": 398, "name": "Whole Chicken 1100g", "price": "¥680", "category": "Meat", "zaiko": 0}, {"id": 399, "name": "Whole Chicken 900g SEARA", "price": "¥595", "category": "Meat", "zaiko": 0}, {"id": 400, "name": "Mutton Mix Bakra Padma 1kg", "price": "¥1,550", "category": "Meat", "zaiko": 0}, {"id": 401, "name": "Goat With Skin JB", "price": "¥1,590", "category": "Meat", "zaiko": 0}, {"id": 402, "name": "Beef Mince 250g", "price": "¥600", "category": "Meat", "zaiko": 0}, {"id": 403, "name": "Mutton Boneless Padma 1kg", "price": "¥2,200", "category": "Meat", "zaiko": 0}, {"id": 404, "name": "Sheep Tripe", "price": "¥960", "category": "Meat", "zaiko": 0}, {"id": 405, "name": "Duck Cut 1kg Padma", "price": "¥880", "category": "Meat", "zaiko": 0}, {"id": 406, "name": "Chicken Karage Halal 1kg", "price": "¥890", "category": "Meat", "zaiko": 0}, {"id": 407, "name": "Beef Tripe", "price": "¥1,150", "category": "Meat", "zaiko": 0}, {"id": 408, "name": "Hard Chicken Torques", "price": "¥620", "category": "Meat", "zaiko": 0}, {"id": 409, "name": "Sadia Frozen Chicken 800g", "price": "¥510", "category": "Meat", "zaiko": 0}, {"id": 410, "name": "Chicken Drumsticks", "price": "¥770", "category": "Meat", "zaiko": 0}, {"id": 411, "name": "Beef Paya 2kg", "price": "¥1,990", "category": "Meat", "zaiko": 0}, {"id": 412, "name": "Chicken Boneless Chest 2kg", "price": "¥1,600", "category": "Meat", "zaiko": 0}, {"id": 413, "name": "Chicken Leg 2kg", "price": "¥1,700", "category": "Meat", "zaiko": 0}, {"id": 414, "name": "Chicken Cut Padma 1kg", "price": "¥690", "category": "Meat", "zaiko": 0}, {"id": 415, "name": "Chicken Gizzards 450g", "price": "¥390", "category": "Meat", "zaiko": 0}, {"id": 416, "name": "Duck 2.4kg Up", "price": "¥1,790", "category": "Meat", "zaiko": 0}, {"id": 417, "name": "Whole Chicken 1200g", "price": "¥690", "category": "Meat", "zaiko": 0}, {"id": 418, "name": "Duck Whole Cut 1kg", "price": "¥780", "category": "Meat", "zaiko": 0}, {"id": 419, "name": "Whole Chicken 1300g", "price": "¥750", "category": "Meat", "zaiko": 0}, {"id": 420, "name": "Beef Mince 800g", "price": "¥1,850", "category": "Meat", "zaiko": 0}, {"id": 421, "name": "Deer Meat", "price": "¥1,395", "category": "Meat", "zaiko": 0}, {"id": 422, "name": "Chicken Feet 1kg", "price": "¥560", "category": "Meat", "zaiko": 0}, {"id": 423, "name": "Mutton Paya 1kg", "price": "¥950", "category": "Meat", "zaiko": 0}, {"id": 424, "name": "Mughlai Paratha", "price": "¥370", "category": "Frozen", "zaiko": 0}, {"id": 425, "name": "Piaju", "price": "¥380", "category": "Frozen", "zaiko": 0}, {"id": 426, "name": "Pangash Fish 1kg", "price": "¥750", "category": "Frozen", "zaiko": 0}, {"id": 427, "name": "Shoil 500g", "price": "¥680", "category": "Frozen", "zaiko": 0}, {"id": 428, "name": "Kaski Fish 250g", "price": "¥440", "category": "Frozen", "zaiko": 0}, {"id": 429, "name": "Pabda Fish 600g", "price": "¥980", "category": "Frozen", "zaiko": 0}, {"id": 430, "name": "Baila Fish 500g", "price": "¥950", "category": "Frozen", "zaiko": 0}, {"id": 431, "name": "Tengra 800g", "price": "¥990", "category": "Frozen", "zaiko": 0}, {"id": 432, "name": "Rohu Steak Fish 1kg", "price": "-", "category": "Frozen", "zaiko": 0}, {"id": 433, "name": "Chamucha 10 Piece", "price": "¥440", "category": "Frozen", "zaiko": 0}, {"id": 434, "name": "Aloo Puri 10 Piece", "price": "¥290", "category": "Frozen", "zaiko": 0}, {"id": 435, "name": "Dal Puri", "price": "¥380", "category": "Frozen", "zaiko": 0}, {"id": 436, "name": "Chicken Momo", "price": "¥1,050", "category": "Frozen", "zaiko": 0}, {"id": 437, "name": "Vegetable Samosa JB", "price": "¥350", "category": "Frozen", "zaiko": 0}, {"id": 438, "name": "Shingara JB", "price": "¥350", "category": "Frozen", "zaiko": 0}, {"id": 439, "name": "Plain Nan", "price": "¥480", "category": "Frozen", "zaiko": 0}, {"id": 440, "name": "Paratha Pran", "price": "¥250", "category": "Frozen", "zaiko": 0}, {"id": 441, "name": "Vegetable Shingara", "price": "¥350", "category": "Frozen", "zaiko": 0}, {"id": 442, "name": "Coconut Puli", "price": "¥310", "category": "Frozen", "zaiko": 0}, {"id": 443, "name": "Aloo Chop", "price": "¥590", "category": "Frozen", "zaiko": 0}, {"id": 444, "name": "Japanese Halal Karage 1kg", "price": "¥1,120", "category": "Frozen", "zaiko": 0}, {"id": 445, "name": "Chapati Ruti Small", "price": "¥320", "category": "Frozen", "zaiko": 0}, {"id": 446, "name": "Bean Seeds Seembichi", "price": "¥390", "category": "Frozen", "zaiko": 0}, {"id": 447, "name": "Golden Paratha", "price": "¥290", "category": "Frozen", "zaiko": 0}, {"id": 448, "name": "Chicken Nuggets", "price": "¥580", "category": "Frozen", "zaiko": 0}, {"id": 449, "name": "Shingara 10 Piece", "price": "¥300", "category": "Frozen", "zaiko": 0}, {"id": 450, "name": "Samosa 10 Piece", "price": "¥550", "category": "Frozen", "zaiko": 0}, {"id": 451, "name": "Frozen Shrimp", "price": "¥1,590", "category": "Frozen", "zaiko": 0}, {"id": 452, "name": "Pangash 1300g", "price": "¥890", "category": "Frozen", "zaiko": 0}, {"id": 453, "name": "Pangash 1600g", "price": "¥950", "category": "Frozen", "zaiko": 0}, {"id": 454, "name": "Tilapia 1kg", "price": "¥890", "category": "Frozen", "zaiko": 0}, {"id": 455, "name": "Mola Fish", "price": "¥460", "category": "Frozen", "zaiko": 0}, {"id": 456, "name": "Red Tilapia", "price": "¥880", "category": "Frozen", "zaiko": 0}, {"id": 457, "name": "Long Baim 500g", "price": "¥990", "category": "Frozen", "zaiko": 0}, {"id": 458, "name": "Pangash 3.9kg", "price": "¥2,950", "category": "Frozen", "zaiko": 0}, {"id": 459, "name": "Rohu Rui Fish 3.6kg Half Cut", "price": "¥3,500", "category": "Frozen", "zaiko": 0}, {"id": 460, "name": "Rohi Rohu Rui 3.1kg", "price": "¥3,250", "category": "Frozen", "zaiko": 0}, {"id": 461, "name": "Katla 4kg Plus", "price": "¥3,650", "category": "Frozen", "zaiko": 0}, {"id": 462, "name": "Katla Fish 4.7kg Plus", "price": "¥4,100", "category": "Frozen", "zaiko": 0}, {"id": 463, "name": "Katla 2kg", "price": "¥1,700", "category": "Frozen", "zaiko": 0}, {"id": 464, "name": "ABC Sweet Saya Sauce", "price": "¥720", "category": "Sauce", "zaiko": 0}, {"id": 465, "name": "ABC Chilli Sauce", "price": "¥550", "category": "Sauce", "zaiko": 0}, {"id": 466, "name": "ABC Extra Hot Chilli Sauce", "price": "¥570", "category": "Sauce", "zaiko": 0}, {"id": 467, "name": "Whole Tomato 2.5kg", "price": "¥850", "category": "Sauce", "zaiko": 0}, {"id": 468, "name": "Mayonnaise 1kg", "price": "¥660", "category": "Sauce", "zaiko": 0}, {"id": 469, "name": "Garlic Paratha", "price": "¥385", "category": "Frozen", "zaiko": 0}, {"id": 470, "name": "Aloo Paratha", "price": "¥385", "category": "Frozen", "zaiko": 0}, {"id": 471, "name": "Dal Paratha", "price": "¥385", "category": "Frozen", "zaiko": 0}, {"id": 472, "name": "Red Telapia", "price": "¥880", "category": "Frozen Fish", "zaiko": 0}, {"id": 473, "name": "Rohu-Rui Fish 3.6kg Half Cut", "price": "¥3,500", "category": "Frozen Fish", "zaiko": 0}, {"id": 474, "name": "Rohi-Rohu-Rui 3.1kg", "price": "¥3,250", "category": "Frozen Fish", "zaiko": 0}, {"id": 475, "name": "RUI FISH 800g", "price": "¥650", "category": "Frozen Fish", "zaiko": 0}, {"id": 476, "name": "Star Baim Fish", "price": "¥480", "category": "Frozen Fish", "zaiko": 0}, {"id": 477, "name": "Thai Koi Fish", "price": "¥1,150", "category": "Frozen Fish", "zaiko": 0}, {"id": 478, "name": "HILSHA FISH", "price": "-", "category": "Frozen Fish", "zaiko": 0}, {"id": 479, "name": "KOI FISH 500g", "price": "¥670", "category": "Frozen Fish", "zaiko": 0}, {"id": 480, "name": "KATLA 1KG", "price": "¥660", "category": "Frozen Fish", "zaiko": 0}, {"id": 481, "name": "Boal Fish 800g", "price": "¥1,370", "category": "Frozen Fish", "zaiko": 0}, {"id": 482, "name": "Shing Fish", "price": "¥990", "category": "Frozen Fish", "zaiko": 0}, {"id": 483, "name": "Mix Fish 500g", "price": "¥780", "category": "Frozen Fish", "zaiko": 0}, {"id": 484, "name": "MUTON BIRIYANI", "price": "¥1,200", "category": "Biriyani", "zaiko": 0}, {"id": 485, "name": "BEEF BIRIYANI", "price": "¥1,300", "category": "Biriyani", "zaiko": 0}, {"id": 486, "name": "CHICKEN BIRIYANI", "price": "¥1,100", "category": "Biriyani", "zaiko": 0}, {"id": 487, "name": "Salad サラダ", "price": "¥150", "category": "Biriyani", "zaiko": 0}, {"id": 488, "name": "TOMATO 1", "price": "¥95", "category": "Yasai", "zaiko": 0}, {"id": 489, "name": "Cabbage キャベツ", "price": "¥200", "category": "Yasai", "zaiko": 0}, {"id": 490, "name": "Aloo-Jaigaimo-Potato 500g+", "price": "¥200", "category": "Yasai", "zaiko": 0}, {"id": 491, "name": "Dhoniya Pata Coriander Leaf", "price": "¥220", "category": "Yasai", "zaiko": 0}, {"id": 492, "name": "Pumpkin Whole", "price": "¥1,500", "category": "Yasai", "zaiko": 0}, {"id": 493, "name": "SUNFLOWER OIL 1L", "price": "¥450", "category": "Oil & Ghee", "zaiko": 0}, {"id": 494, "name": "SUNFLOWER OIL 3L", "price": "¥1,150", "category": "Oil & Ghee", "zaiko": 0}, {"id": 495, "name": "SUNFLOWER OIL 5L", "price": "¥1,690", "category": "Oil & Ghee", "zaiko": 0}, {"id": 496, "name": "SUNFLOWER OLIVE OIL 5L", "price": "¥2,850", "category": "Oil & Ghee", "zaiko": 0}, {"id": 497, "name": "PURE GAWA GHEE 200gm", "price": "¥840", "category": "Oil & Ghee", "zaiko": 0}, {"id": 498, "name": "Ghee 500g", "price": "¥1,190", "category": "Oil & Ghee", "zaiko": 0}, {"id": 499, "name": "Mustard Oil 200ml", "price": "¥250", "category": "Oil & Ghee", "zaiko": 0}, {"id": 500, "name": "COW GHEE 500ml", "price": "¥1,295", "category": "Oil & Ghee", "zaiko": 0}, {"id": 501, "name": "Luglio Olive Oil 1L", "price": "¥1,450", "category": "Oil & Ghee", "zaiko": 0}, {"id": 502, "name": "KETCHUP 1Kg", "price": "¥350", "category": "Sauce", "zaiko": 0}, {"id": 503, "name": "Seasoning Sauce", "price": "¥880", "category": "Sauce", "zaiko": 0}, {"id": 504, "name": "Thin Soy Sauce", "price": "¥965", "category": "Sauce", "zaiko": 0}, {"id": 505, "name": "Black Soy Sauce", "price": "¥950", "category": "Sauce", "zaiko": 0}, {"id": 506, "name": "Oyster Sauce 1KG", "price": "¥1,250", "category": "Sauce", "zaiko": 0}, {"id": 507, "name": "Oyster Sauce 725G", "price": "¥880", "category": "Sauce", "zaiko": 0}, {"id": 508, "name": "WHITE VINEGAR", "price": "¥720", "category": "Sauce", "zaiko": 0}, {"id": 509, "name": "Thai Seasoning Chilli Oil", "price": "¥880", "category": "Sauce", "zaiko": 0}, {"id": 510, "name": "Rose Water 200ml", "price": "¥385", "category": "Sauce", "zaiko": 0}, {"id": 511, "name": "Pumpkin 1 Piece", "price": "¥400", "category": "Yasai", "zaiko": 0}, {"id": 512, "name": "Green CABBAGE", "price": "¥100", "category": "Yasai", "zaiko": 0}, {"id": 513, "name": "Red Onion/Red Tamanegi", "price": "¥350", "category": "Yasai", "zaiko": 0}, {"id": 514, "name": "Tomato 1 Box", "price": "¥1,700", "category": "Yasai", "zaiko": 0}, {"id": 515, "name": "BASMATI RICE 5kg MEHRAN", "price": "¥4,650", "category": "Rice", "zaiko": 0}, {"id": 516, "name": "Hind Crown Basmati Rice 5kg", "price": "¥3,700", "category": "Rice", "zaiko": 0}, {"id": 517, "name": "THAI JASMINE 5kg Rice", "price": "¥3,500", "category": "Rice", "zaiko": 0}, {"id": 518, "name": "JAPANESE RICE 10kg", "price": "¥4,800", "category": "Rice", "zaiko": 0}, {"id": 519, "name": "KALIJEERA RICE vi", "price": "¥990", "category": "Rice", "zaiko": 0}, {"id": 520, "name": "Basmati Rice India Gate", "price": "¥4,300", "category": "Rice", "zaiko": 0}, {"id": 521, "name": "Kohinoor Basmati Rice 1kg", "price": "¥1,150", "category": "Rice", "zaiko": 0}, {"id": 522, "name": "Basmati Rice Select Ambika 5kg", "price": "¥4,150", "category": "Rice", "zaiko": 0}, {"id": 523, "name": "Ashiyana Basmati Rice 5kg", "price": "¥3,800", "category": "Rice", "zaiko": 0}, {"id": 524, "name": "Almani Basmati Rice", "price": "¥3,650", "category": "Rice", "zaiko": 0}, {"id": 525, "name": "Basmati Rice Noubahar 5kg", "price": "¥3,850", "category": "Rice", "zaiko": 0}, {"id": 526, "name": "Chinigura Rupchada Rice 1kg", "price": "¥1,250", "category": "Rice", "zaiko": 0}, {"id": 527, "name": "PADMA BASMATI RICE", "price": "¥3,880", "category": "Rice", "zaiko": 0}, {"id": 528, "name": "Chinigura Rice", "price": "¥1,050", "category": "Rice", "zaiko": 0}, {"id": 529, "name": "CHINIGURA RICE 1KG", "price": "¥1,050", "category": "Rice", "zaiko": 0}, {"id": 530, "name": "THAI JASMINE RICE 1kg", "price": "¥850", "category": "Rice", "zaiko": 0}, {"id": 531, "name": "Indian Essence Basmati 5kg", "price": "¥4,080", "category": "Rice", "zaiko": 0}, {"id": 532, "name": "Basmati Rice Kaalar 5kg", "price": "¥4,150", "category": "Rice", "zaiko": 0}, {"id": 533, "name": "Arush Basmati Rice 5kg", "price": "¥3,600", "category": "Rice", "zaiko": 0}, {"id": 534, "name": "JAPANESE RICE 10Kg.", "price": "¥4,500", "category": "Rice", "zaiko": 0}, {"id": 535, "name": "Pran Chinigura Rice 1kg", "price": "¥1,150", "category": "Rice", "zaiko": 0}, {"id": 536, "name": "Japanese Rice Minori 10kg", "price": "¥4,000", "category": "Rice", "zaiko": 0}, {"id": 537, "name": "White Rice-Ambika", "price": "¥3,500", "category": "Rice", "zaiko": 0}, {"id": 538, "name": "BASIL MANGO JUICE", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 539, "name": "Fanta Grape", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 540, "name": "Kagome", "price": "¥250", "category": "Drinks", "zaiko": 0}, {"id": 541, "name": "Bvitas Mango Juice", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 542, "name": "Coconut Water", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 543, "name": "Bvitas Lychee Juice", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 544, "name": "Cola 160ml", "price": "¥65", "category": "Drinks", "zaiko": 0}, {"id": 545, "name": "Calpis Soda", "price": "¥80", "category": "Drinks", "zaiko": 0}, {"id": 546, "name": "Bvitas Guava Juice", "price": "¥150", "category": "Drinks", "zaiko": 0}, {"id": 547, "name": "Real Mango Juice", "price": "¥490", "category": "Drinks", "zaiko": 0}, {"id": 548, "name": "Coca Cola C", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 549, "name": "Sprite Can", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 550, "name": "Ginger Ale Can", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 551, "name": "Fanta Orange", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 552, "name": "ROOHAFJA", "price": "¥785", "category": "Drinks", "zaiko": 0}, {"id": 553, "name": "PURE SPRING WATER", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 554, "name": "BASIL LYCHEE JUICE", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 555, "name": "Laila Basmati Rice", "price": "¥3,450", "category": "Rice", "zaiko": 0}, {"id": 556, "name": "Vietnamese Rice 5kg", "price": "¥2,850", "category": "Rice", "zaiko": 0}, {"id": 557, "name": "Padma Thai Rice 10kg", "price": "¥6,000", "category": "Rice", "zaiko": 0}, {"id": 558, "name": "Basmati Rice Rozana Ambika 5kg", "price": "¥4,050", "category": "Rice", "zaiko": 0}, {"id": 559, "name": "Guard Basmai Rice 5kg", "price": "¥4,200", "category": "Rice", "zaiko": 0}, {"id": 560, "name": "Ultimate Guard Basmati Rice 5kg", "price": "¥4,270", "category": "Rice", "zaiko": 0}, {"id": 561, "name": "Kalijeera Rice 1kg Almani", "price": "¥1,100", "category": "Rice", "zaiko": 0}, {"id": 562, "name": "Japanese Rice", "price": "¥5,500", "category": "Rice", "zaiko": 0}, {"id": 563, "name": "Dawat Rozana Basmati 5kg", "price": "¥3,990", "category": "Rice", "zaiko": 0}, {"id": 564, "name": "Pepsi", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 565, "name": "Bire Orange", "price": "¥120", "category": "Drinks", "zaiko": 0}, {"id": 566, "name": "Koi Ocha", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 567, "name": "Green Tea-Ryoku Cha", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 568, "name": "Oi Ocha", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 569, "name": "Tomato Juice", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 570, "name": "Yasai Juice", "price": "¥100", "category": "Drinks", "zaiko": 0}, {"id": 571, "name": "Coca-Cola 250", "price": "¥120", "category": "Drinks", "zaiko": 0}, {"id": 572, "name": "Tamarind Juice", "price": "¥230", "category": "Drinks", "zaiko": 0}, {"id": 573, "name": "MANGO JUICE 1 Litre", "price": "¥350", "category": "Drinks", "zaiko": 0}, {"id": 574, "name": "Nescafe Gold Coffee", "price": "-", "category": "Drinks", "zaiko": 0}, {"id": 575, "name": "Fruits Mix", "price": "¥260", "category": "Drinks", "zaiko": 0}, {"id": 576, "name": "Basil Guava Juice", "price": "¥160", "category": "Drinks", "zaiko": 0}, {"id": 577, "name": "FLOUR TORTILLAS Ruti Large Size", "price": "¥550", "category": "Frozen", "zaiko": 0}, {"id": 578, "name": "PITA BREAD", "price": "¥950", "category": "Frozen", "zaiko": 0}, {"id": 579, "name": "RED CHILI 200gm", "price": "¥295", "category": "Frozen", "zaiko": 0}, {"id": 580, "name": "GREEN PEAS 500gm", "price": "¥450", "category": "Frozen", "zaiko": 0}, {"id": 581, "name": "Potato f1kg", "price": "¥480", "category": "Frozen", "zaiko": 0}, {"id": 582, "name": "Paneer", "price": "¥550", "category": "Frozen", "zaiko": 0}, {"id": 583, "name": "Kochur Lati", "price": "¥350", "category": "Frozen", "zaiko": 0}, {"id": 584, "name": "Naan", "price": "¥500", "category": "Frozen", "zaiko": 0}, {"id": 585, "name": "Red Chilli Frozen 200gm", "price": "¥295", "category": "Frozen", "zaiko": 0}, {"id": 586, "name": "GREEN CHILLI FRESH 250gm", "price": "¥350", "category": "Frozen", "zaiko": 0}, {"id": 587, "name": "GREEN CHILLI 500gm", "price": "¥580", "category": "Frozen", "zaiko": 0}, {"id": 588, "name": "Red Chilli 500g", "price": "¥580", "category": "Frozen", "zaiko": 0}, {"id": 589, "name": "BEEF MASALA 100g RADHUNI", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 590, "name": "RADHUNI BIRIYANI MASALA", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 591, "name": "Red Chilli Powder 400g Sartaj", "price": "¥770", "category": "Spicy Corner", "zaiko": 0}, {"id": 592, "name": "Timur Whole", "price": "¥340", "category": "Spicy Corner", "zaiko": 0}, {"id": 593, "name": "Coriander Powder 400g", "price": "¥600", "category": "Spicy Corner", "zaiko": 0}, {"id": 594, "name": "Fried Onion 500 Am", "price": "¥850", "category": "Spicy Corner", "zaiko": 0}, {"id": 595, "name": "Timur Powder", "price": "¥340", "category": "Spicy Corner", "zaiko": 0}, {"id": 596, "name": "CHILLI POWDER 200gm", "price": "¥340", "category": "Spicy Corner", "zaiko": 0}, {"id": 597, "name": "BLACK PAPER 100gm", "price": "-", "category": "Spicy Corner", "zaiko": 0}, {"id": 598, "name": "FENEL SEEDS 100gm", "price": "¥220", "category": "Spicy Corner", "zaiko": 0}, {"id": 599, "name": "PACH PURON", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 600, "name": "CINAMON Steak 100", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 601, "name": "Panipuri Masala 50g", "price": "¥265", "category": "Spicy Corner", "zaiko": 0}, {"id": 602, "name": "GARAM Masala Whole", "price": "¥350", "category": "Spicy Corner", "zaiko": 0}, {"id": 603, "name": "Bombay Biriyani Masala Ahmed", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 604, "name": "Meat Masala Ambika 100g", "price": "¥320", "category": "Spicy Corner", "zaiko": 0}, {"id": 605, "name": "Chicken Curry Masal 100g Ambika", "price": "¥320", "category": "Spicy Corner", "zaiko": 0}, {"id": 606, "name": "Biriyani Masala 100g Ambika", "price": "¥330", "category": "Spicy Corner", "zaiko": 0}, {"id": 607, "name": "Kitchen King 100g MDH", "price": "¥375", "category": "Spicy Corner", "zaiko": 0}, {"id": 608, "name": "Curry Masala Meat 100g MDH", "price": "¥390", "category": "Spicy Corner", "zaiko": 0}, {"id": 609, "name": "GARAM MASALA 100gm", "price": "¥360", "category": "Spicy Corner", "zaiko": 0}, {"id": 610, "name": "MOMO MASALA 50g", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 611, "name": "FISH CURRY MASALA Almani", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 612, "name": "Chicken Curry Masala Almani", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 613, "name": "Meat Masala", "price": "¥320", "category": "Spicy Corner", "zaiko": 0}, {"id": 614, "name": "Chilli Powder 400g", "price": "¥770", "category": "Spicy Corner", "zaiko": 0}, {"id": 615, "name": "Cumin Powder 400g", "price": "¥970", "category": "Spicy Corner", "zaiko": 0}, {"id": 616, "name": "Ajwain 50g", "price": "¥180", "category": "Spicy Corner", "zaiko": 0}, {"id": 617, "name": "Nigella Seeds 100g", "price": "¥250", "category": "Spicy Corner", "zaiko": 0}, {"id": 618, "name": "FENUGREAK SHEEDS Methi", "price": "¥220", "category": "Spicy Corner", "zaiko": 0}, {"id": 619, "name": "WHITE MUSTARD SHEEDS", "price": "¥190", "category": "Spicy Corner", "zaiko": 0}, {"id": 620, "name": "RICE POWDER 1kg", "price": "¥650", "category": "Spicy Corner", "zaiko": 0}, {"id": 621, "name": "Soya Chunk 100gm", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 622, "name": "WHITE SUJI 400g", "price": "¥390", "category": "Spicy Corner", "zaiko": 0}, {"id": 623, "name": "CHILLI FLEX 150gm", "price": "¥390", "category": "Spicy Corner", "zaiko": 0}, {"id": 624, "name": "GINGER PASTE (しょうがおろし)", "price": "¥655", "category": "Spicy Corner", "zaiko": 0}, {"id": 625, "name": "GARLIC Paste (にんにくおろし)", "price": "¥650", "category": "Spicy Corner", "zaiko": 0}, {"id": 626, "name": "FIVE MIX SPICY", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 627, "name": "PAPRIKA POWDER 500gm", "price": "¥1,360", "category": "Spicy Corner", "zaiko": 0}, {"id": 628, "name": "CLOVE 100gm", "price": "-", "category": "Spicy Corner", "zaiko": 0}, {"id": 629, "name": "BESAN 500gm", "price": "¥480", "category": "Spicy Corner", "zaiko": 0}, {"id": 630, "name": "CORIANDER POWDER 200gm", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 631, "name": "CUMIN POWDER 200gm", "price": "¥495", "category": "Spicy Corner", "zaiko": 0}, {"id": 632, "name": "Turmeric Powder 200gm", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 633, "name": "CURRY POWDER 200gm", "price": "¥350", "category": "Spicy Corner", "zaiko": 0}, {"id": 634, "name": "CINAMON POWDER 100", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 635, "name": "CHINAMON WHOLE 500gm", "price": "¥880", "category": "Spicy Corner", "zaiko": 0}, {"id": 636, "name": "Bay Leaves", "price": "¥220", "category": "Spicy Corner", "zaiko": 0}, {"id": 637, "name": "Ajwain Seed 100g", "price": "¥350", "category": "Spicy Corner", "zaiko": 0}, {"id": 638, "name": "Chili Dry 100gm", "price": "¥360", "category": "Spicy Corner", "zaiko": 0}, {"id": 639, "name": "Cumin Whole 200gm", "price": "¥460", "category": "Spicy Corner", "zaiko": 0}, {"id": 640, "name": "Dry Chili 50gm", "price": "¥195", "category": "Spicy Corner", "zaiko": 0}, {"id": 641, "name": "Lapsi", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 642, "name": "Cumin Whole 500g", "price": "¥930", "category": "Spicy Corner", "zaiko": 0}, {"id": 643, "name": "Paprika 100g", "price": "¥320", "category": "Spicy Corner", "zaiko": 0}, {"id": 644, "name": "Coriander Whole 100g", "price": "¥230", "category": "Spicy Corner", "zaiko": 0}, {"id": 645, "name": "Coriander Whole 50g", "price": "¥150", "category": "Spicy Corner", "zaiko": 0}, {"id": 646, "name": "Chilli Powder 1kg", "price": "¥1,680", "category": "Spicy Corner", "zaiko": 0}, {"id": 647, "name": "Duck Masala 50g", "price": "¥200", "category": "Spicy Corner", "zaiko": 0}, {"id": 648, "name": "Curry Leaves", "price": "¥320", "category": "Spicy Corner", "zaiko": 0}, {"id": 649, "name": "Century Meat Masala 50g", "price": "¥250", "category": "Spicy Corner", "zaiko": 0}, {"id": 650, "name": "Lanka Soy 90g", "price": "¥170", "category": "Spicy Corner", "zaiko": 0}, {"id": 651, "name": "Wijaya Chilli Pieces 250g", "price": "¥780", "category": "Spicy Corner", "zaiko": 0}, {"id": 652, "name": "Wijaya Chilli Powder 250g", "price": "¥780", "category": "Spicy Corner", "zaiko": 0}, {"id": 653, "name": "Roasted Curry Powder", "price": "¥525", "category": "Spicy Corner", "zaiko": 0}, {"id": 654, "name": "Mace Leaf/Javitri メイスリーフ 50g", "price": "¥580", "category": "Spicy Corner", "zaiko": 0}, {"id": 655, "name": "Sesame 150g Til", "price": "¥250", "category": "Spicy Corner", "zaiko": 0}, {"id": 656, "name": "Halim Mix Masala", "price": "¥250", "category": "Spicy Corner", "zaiko": 0}, {"id": 657, "name": "Chatpati Masala 40g", "price": "¥230", "category": "Spicy Corner", "zaiko": 0}, {"id": 658, "name": "Green Chilli 200g", "price": "¥295", "category": "Spicy Corner", "zaiko": 0}, {"id": 659, "name": "Red Chilli Powder 200g", "price": "¥420", "category": "Spicy Corner", "zaiko": 0}, {"id": 660, "name": "Ambika Ginger Garlic Pest Mix", "price": "¥850", "category": "Spicy Corner", "zaiko": 0}, {"id": 661, "name": "Chia Seed 100g", "price": "¥300", "category": "Spicy Corner", "zaiko": 0}, {"id": 662, "name": "Garlic Whole 250g", "price": "¥295", "category": "Spicy Corner", "zaiko": 0}, {"id": 663, "name": "GARLIC GINGER MIX PASTE Ambika", "price": "¥780", "category": "Spicy Corner", "zaiko": 0}, {"id": 664, "name": "Lemom Cho Jhapa Amilo", "price": "¥580", "category": "Spicy Corner", "zaiko": 0}, {"id": 665, "name": "Onion 500g", "price": "¥160", "category": "Spicy Corner", "zaiko": 0}, {"id": 666, "name": "Garlic Whole 1kg", "price": "¥580", "category": "Spicy Corner", "zaiko": 0}, {"id": 667, "name": "Chicken Masala Century", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 668, "name": "Star Anis スターアニーす 50g", "price": "¥370", "category": "Spicy Corner", "zaiko": 0}, {"id": 669, "name": "Cinnamon Powder 50g", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 670, "name": "Coriander Powder 100g", "price": "¥245", "category": "Spicy Corner", "zaiko": 0}, {"id": 671, "name": "Cumin Powder 100g", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 672, "name": "AH QUORMA MASALA", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 673, "name": "AH CHICKEN MASALA", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 674, "name": "AH MEAT MASALA", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 675, "name": "AH MUTTON BIRIYANI", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 676, "name": "AH PAYA MASALA", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 677, "name": "Chicken Masala", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 678, "name": "Brown Cardamom Whole 50g", "price": "¥450", "category": "Spicy Corner", "zaiko": 0}, {"id": 679, "name": "Clove Powder 50g", "price": "¥360", "category": "Spicy Corner", "zaiko": 0}, {"id": 680, "name": "Mustard Seed 100g", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 681, "name": "SHAN CHICKEN TIKKA", "price": "¥275", "category": "Spicy Corner", "zaiko": 0}, {"id": 682, "name": "SHAN CHANA CHAAT", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 683, "name": "SHAN KEEMA MASALA", "price": "¥275", "category": "Spicy Corner", "zaiko": 0}, {"id": 684, "name": "AH TANDOORI CHICKEN", "price": "¥260", "category": "Spicy Corner", "zaiko": 0}, {"id": 685, "name": "AH HALEEM MASALA", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 686, "name": "AH CHANA MASALA", "price": "¥275", "category": "Spicy Corner", "zaiko": 0}, {"id": 687, "name": "AH KASOORI METHI", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 688, "name": "AH ACHAR GHOST", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 689, "name": "AH MUTTON MASALA", "price": "¥270", "category": "Spicy Corner", "zaiko": 0}, {"id": 690, "name": "Cumin Powder 1kg", "price": "¥1,550", "category": "Spicy Corner", "zaiko": 0}, {"id": 691, "name": "Garlic Flake 100g", "price": "¥245", "category": "Spicy Corner", "zaiko": 0}, {"id": 692, "name": "Poppy Seed 100g", "price": "¥360", "category": "Spicy Corner", "zaiko": 0}, {"id": 693, "name": "Peppermint Leaves 100g", "price": "¥290", "category": "Spicy Corner", "zaiko": 0}, {"id": 694, "name": "Black Pepper Powder", "price": "¥380", "category": "Spicy Corner", "zaiko": 0}, {"id": 695, "name": "Coconut Milk Powder 500g", "price": "¥1,220", "category": "Spicy Corner", "zaiko": 0}, {"id": 696, "name": "Fried Onion 500g Vi", "price": "¥650", "category": "Spicy Corner", "zaiko": 0}, {"id": 697, "name": "Green Cardamom Whole 50g", "price": "¥550", "category": "Spicy Corner", "zaiko": 0}, {"id": 698, "name": "GREEN PODINA CHUTNEY MASALA", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 699, "name": "White Pepper Powder 500gm", "price": "¥1,750", "category": "Spicy Corner", "zaiko": 0}, {"id": 700, "name": "WIJAYA PEPPER POWDER 100g", "price": "¥0", "category": "Spicy Corner", "zaiko": 0}, {"id": 701, "name": "KESARI 200g", "price": "¥0", "category": "Spicy Corner", "zaiko": 0}, {"id": 702, "name": "CURRY LEAVES 20gm", "price": "¥195", "category": "Spicy Corner", "zaiko": 0}, {"id": 703, "name": "KITCHEN KING MASALA Vishwas 1", "price": "¥280", "category": "Spicy Corner", "zaiko": 0}, {"id": 704, "name": "Food Color", "price": "-", "category": "Spicy Corner", "zaiko": 0}, {"id": 705, "name": "Lemon Grass Cut 500", "price": "¥450", "category": "Spicy Corner", "zaiko": 0}, {"id": 706, "name": "Tea Whole Isphahani 400g", "price": "¥580", "category": "Coffee & Tea", "zaiko": 0}, {"id": 707, "name": "Lychee 500g (1)", "price": "¥395", "category": "Frozen Fruits", "zaiko": 0}, {"id": 708, "name": "Lychee 500g (2)", "price": "¥395", "category": "Frozen Fruits", "zaiko": 0}, {"id": 709, "name": "SOYABEAN", "price": "¥490", "category": "Lentils-Dal", "zaiko": 0}, {"id": 710, "name": "KWATI 1kg (Mix Beans)", "price": "¥490", "category": "Lentils-Dal", "zaiko": 0}, {"id": 711, "name": "BLACK CHANA VI", "price": "¥350", "category": "Lentils-Dal", "zaiko": 0}, {"id": 712, "name": "Red Kidney", "price": "¥480", "category": "Lentils-Dal", "zaiko": 0}, {"id": 713, "name": "White Pease jb", "price": "¥520", "category": "Lentils-Dal", "zaiko": 0}, {"id": 714, "name": "Mix Dal", "price": "¥460", "category": "Lentils-Dal", "zaiko": 0}, {"id": 715, "name": "Soan Papdi", "price": "¥430", "category": "Snacks", "zaiko": 0}, {"id": 716, "name": "Current Sticks Chips", "price": "¥170", "category": "Snacks", "zaiko": 0}, {"id": 717, "name": "Current Cheese Ball Chips", "price": "-", "category": "Snacks", "zaiko": 0}, {"id": 718, "name": "Puffed Rice 200g MURI jb", "price": "¥280", "category": "Snacks", "zaiko": 0}, {"id": 719, "name": "BUTTER COOKIS", "price": "¥390", "category": "Snacks", "zaiko": 0}, {"id": 720, "name": "TOAST BISCUIT", "price": "-", "category": "Snacks", "zaiko": 0}];
+const CATS = ["Ataar", "Biriyani", "Coffee & Tea", "Drinks", "Dry Fish", "Frozen", "Frozen Fish", "Frozen Fruits", "Grocery", "Health Care", "Indonesian", "Lentils", "Lentils-Dal", "Meat", "Nepali", "Oil & Ghee", "Pickles", "Restaurant", "Rice", "Sauce", "Snacks", "Spices", "Spicy Corner", "Sri Lanka", "Yasai", "未設定"];
+const PNAMES = ["Nido Milk Powder", "Kanaya", "Rui", "Tangy Tomato Chips", "Cream N Onion Chips", "Radhuni Garam Masala", "Naga Chilli Chips", "Cardamon 100g", "Chocolate Flavor Ataar", "Lemon 2", "Wax Gourd", "Tomato Paste 830g", "Tomato 1kg", "Tomato 500g", "Panipuri", "Fanta Small", "Sasa", "Super Crispy", "Ayam Bakar", "Tempe 240g", "Vampire Blood Ataar", "Bur Beary Ataar", "Ehsas Al Arabia Ataar", "Euro d'nill Dreams Ataar", "B.K Rose Ataar", "Sop", "Sambal Gorengati", "Rendang", "Indo Milk", "Gule Bamboe", "Tempe", "Bali", "Soto Betawi", "Bango", "Selera Pedas", "Beef na Beef", "ABC Super Spicy Bees", "Rawon", "Soto Ayam", "Balado", "Markaroni", "ABC Hot Gulai Chicken Flavour Cup", "Tongeseng", "ABC Baso Sapi Beef Flavour", "Ayam Krispi", "Indomie Special Chicken Flavour", "Indomie Mi Goreng Pedas", "Kopiko Black 2 in One", "Soto Mie Flavour", "ABC Super Spicy", "Mi Goreng Fried Noodles", "Pancit Canton Chow Mein Noodles", "Bumbu Ayam Kecap", "Bumbu Nasi Goreng Pedas", "Pancit Canton Chilimansi", "Pancit Canton Kalamansi", "Pancit Canton Hot Chili Chaud", "Mie Sedaap Instant Cup", "Slera Pedas Hot Semur Chicken Flavour", "Selera Pedas Hot Gulai Chicken Flavour", "Mi Goreng Perisa Asli", "RAYO GUNDRUK", "Bhumi Ghundruk", "Gundhruk", "Paneer 1kg", "Kodoko 1kg", "Nepali Dalmoth 1kg", "Bumbu Kare Spice Mix", "Bumbu Ayam Goreng", "Bumbu Rica-Rica", "Current Noodle", "Coconut Fine Ambika 500g", "Masala Tea 200g", "Tokla Tea", "Current Noodles 5p", "Current Noodle 2x Spicy 5p", "Coconut Fine 500g Vi", "Beaten Rice 450g", "Wai Wai 1 Box", "Amma Ko Achar Garlic Pickles", "Amma Ko Achar Hot Mango Pickle", "Baral Dalla Pickles", "Cheera Beaten Rice 1kg", "WAI WAI Noodles", "Ambika Fresh Atta 1kg", "Suji Ambika", "Kodoko Ambika 500g", "Chicken Karage", "Cheese Potato 2 Pie", "Momo", "Momo Fries", "Potato Fries", "Drinks", "Chicken Veg Noodles", "Zit", "Parachute Oil", "FOGG ROYAL", "FOGG MAJESTIC", "Sunsilk Shampoo", "Vaseline", "Navaratna Oil", "Shampoo Head & Shoulder", "Coconut Fine Sri Lanka", "WIJAYA PEPPER", "Nivea Men", "Dettol", "Fogg Marco", "Fogg Absolute", "Fogg Master", "Olive Chutney", "Dalla Pickle in Oil Aamako", "Garlic Pickle Vishwas", "Ruchi Olive Pickle", "Pickle Garlic 400g", "Green Chilly Pickles 400g", "Lime Pickles 400g", "Mango Pickles Ruchi", "Ambika Mix Pickles", "Butter Cookies", "Milk Short Cake", "Mixed Sweet", "Sondesh", "Rusky Biscuit", "Mix Nuts", "Ruchi Hot Chanachur 300g", "Butter Cookies 900g", "Coconut Cookies 900g", "Salted Cookies", "Sweet Tamarind", "MIX PICKLE", "CHALTA PICKLE", "Whole Dill Pickles", "Sliced Dill Pickle", "Mango Pickle Ambika", "Dalla & Garlic Pickle", "Paicho Mix Pickle", "Timmur Ko Chop", "PLUM CHUTNEY", "BOMBAY MIX CHANACHUR", "Taste Chanachur Solder Bengali", "Soan Pabdi", "CURRENT POTATO CRACKER", "Fried Moong Dal", "Multigrain Cookies", "KHATTA MEETHA BC Bhikharam 1", "Ambika Uadad Papad", "Peanut Butter Cookies", "Milk Toffee", "Muri Toast", "Rabee Dates 1kg", "Deglet Nour Dates 1kg", "Wafers Vanilla", "Wafers Chocolate", "Good Day Biscuit", "Bela Biscuit", "Coconut Cookies", "Dettol Soap", "Life Boy Soap", "CloseUp", "Red Dabur Pest", "Pepsodent", "Colgate", "Moove", "Sancho", "Almond Drops", "Motichurer Laddu", "Roshmalai", "Gulab Jamun", "Kalojam", "Chanar Monjury", "Lemon Puff Biscuit", "Banoful Dry Cake", "Kashyap Namkeen", "Aloo Bhujia", "Achair Sticks Chips", "Current Hot Lemon Chips", "Laddu Til Gud", "Ajwa Khejur", "Almond", "Sweet Chom Chom 500g", "Jilabi", "Jack Fish", "Roasted Chana", "Pappadam", "Dhungri", "Bhola", "Nepali Dal Moth", "Fried Green Peas", "Potato Chips", "Tirsana Salted Peanut 300g", "Raisin Kismis 100g", "Raisin Kismis 50g", "Rosika Dalmoth 1000g", "Kismis Green Raisin 1kg", "MR. Noodles", "Kurmure Time Pass", "Coconut Milk Powder 300g", "Spicy Instant Fish", "Ruchi Chanachur BBQ", "Nepali Dalmoth Hot", "Moon Dates Khejur", "Ruchi Hot Chanachur", "Furandana 400g", "Flattened Rice Cheera 500g", "Coconut Rock", "Kurkure Masala Chips", "Papad Udad Small Lijjat 200g", "Papad Punjabi Lijjat 200g", "Puffed Rice 200g MURI", "Butter Cookies 390g", "Coconut Soan Pabdi", "Moong Dal Fries", "White Chana", "White Peas JB", "White Peas Vis", "Chawla 1kg", "Mash Dal Urad Dal 1kg", "Soyabean 500g", "Kwati 1kg Mix Beans", "Black Chana 350g", "Masoor Dal Split", "Cashew Nut 500g", "Mung Green Silka 1kg", "Masoor Dal With Skin 1kg", "Red Kidney Bean", "Masoor Dal BD", "Mash Dal 1kg", "Gahat Dal 1kg", "Toor Dal 1kg", "Black Chana 1kg", "Chana Dal 1kg", "Mung Dal 1kg Yellow", "Masoor Whole 1kg", "Mix Dal 1kg", "Soya Bean 1kg", "Green Moong Dal 1kg", "Dry Pangas Smoked Fish 500g", "Dry Shrimp 200g", "Dry Loitta Sutki", "Kasai 200g", "Dry Keski", "Dry Kaski", "Ume Soda", "Tea Whole Ispahani 400g", "Gran Tea Lemon Tea", "Quality Coffee Yellow", "Quality Coffee Red", "Quality Coffee Black", "Coconut Whole", "Lychee 500g", "Shami Kebab Masala", "Whole Ginger", "Jackfruit", "Mango Chunks", "Mango Halves", "Green Olive Whole 300g", "Mango Whole Small Size", "Banana", "Mix Masala Powder 500g", "Cumin Powder 500g", "Mix Masala Whole", "Cumin Whole 100g", "Dry Chilli Whole 50g", "Abir", "Shan Biriyani Masala", "Ambika Dry Chilli 250g", "Mixed Olive", "Radhuni Khichuri Mix", "Cumin Whole 1kg", "Coriander Powder 500g", "Green Cardamom Powder 50g", "Radhuni Chicken Curry Masala", "Joyful Nutmeg Whole 25g", "Ambika Cumin Powder 100g", "Ambika Garam Masala", "Turmeric Powder 500g", "Panch Phoron", "Cinnamon Sticks 500g", "Meat Masala Vishwas", "Black Pepper Whole 500g", "White Pepper", "MDH Bombay Biriyani", "Shan Tandoori Masala", "Cinnamon Steak 100g", "Radhuni Roast Masala", "Lemon Grass Cut 500g", "Methi 100g", "Mustard Seed Yellow 100g", "Paprika Spain 1kg", "Paprika Spain 100g", "White Pepper Powder 500g", "Curry Leaves 20g", "Chat Masala Vishwas 100g", "Kitchen King Masala Vishwas", "Atta 1kg", "Ashirbad Atta 1kg", "Horlick", "Maggi Noodles", "Green Peas Dry 1kg", "Raisin Kismis 500g", "Sabudana 1kg", "Salt 1kg", "Jagaimo Aloo 1kg", "Mustard Oil 500ml", "Moon Dates Branched Khejur", "Moyda Flour 1kg", "Kasoori Methi 100g", "Isabgol", "Rio Tomato Cut", "Tamanegi Onion 1kg", "Atta HB", "Jus Mango Juice", "Fresh Coconut Juice", "Milk Tea", "Mango Whole", "Laccha Semai", "Jalapeno", "Baking Powder 2kg", "Mustard Oil 250ml", "Moong Dal KG Yellow Vishwas", "Al-Mani Maida", "Rice Flour Coarse", "Soya Chunk 200g", "Cashewnut Whole", "Peanuts", "Taza Cha 200g", "Ispahani Mirzapur Cha 200g", "Mitha Soda 1kg", "Soya Nuggets Raj Kamal", "Coconut Whole Dry", "Long Semai Flandana", "Peas Green Dry Whole 1kg", "Dry Chilli 100g", "Chepa Shutki", "Current Achari Sticks", "BBQ Tandoori Masala Vishwas 100g", "Black Salt", "Natural Jaggery Cubes Gur", "Pure Honey 250g", "Pure Honey 500g", "Pure Honey 1000g", "Sugar 1kg", "Atta HB 10kg", "Kala Chana 1kg", "Ajinomoto 1kg", "Puffed Rice Muri 400g", "Rose Marry 500g", "Dates Palmador", "Peeled Tomatoes", "Pinto Beans", "Rice Powder Ambika", "Besan Ambika", "Chilli Powder Ambika", "Mustard Oil 1L", "Atta 5kg Ambika", "Condense Milk 480g", "Nescafe Classic Blend", "Whole Tomato Paste 400g", "Red Wheat Ruti", "Corn Grits", "Corn Powder", "2pm 5p", "Cheese 1kg", "Atta 5kg JB", "Basil Seed", "Burcu Tomato Paste", "Cheese Potato", "Royal Palm Dates / Deglet Hour Dates", "Gazelle Medjool Dates", "Besan Super Fine 907g", "Sugar Powder 1kg", "Sugar Gray 1kg", "Coco Grosso", "Chicken Leg Cut 1kg", "Chicken Whole Cut 1kg", "Mutton Boneless 1kg", "Beef Tongue", "Chicken Leg 1kg", "Whole Chicken 1000g", "Hyakula 1kg", "Lamb With Bone 1kg", "Chicken Wings 900g", "Mix Bakra 1kg", "Mix Bhutun 1kg", "Beef With Bone JP", "Beef Shina 1kg Cheast", "Beef Liver", "Sausage Chicken", "Chicken Mince Keema", "Beef With Bone HB 1kg", "Beef Mince HB 1kg", "Hard Chicken Cut 1kg", "Hard Chicken Whole", "Chicken Boneless Momo Nik", "Mutton With Bone JB 1kg", "Beef Boneless Cut 1kg", "Goat With Skin Padma 1kg", "Whole Chicken 1100g", "Whole Chicken 900g SEARA", "Mutton Mix Bakra Padma 1kg", "Goat With Skin JB", "Beef Mince 250g", "Mutton Boneless Padma 1kg", "Sheep Tripe", "Duck Cut 1kg Padma", "Chicken Karage Halal 1kg", "Beef Tripe", "Hard Chicken Torques", "Sadia Frozen Chicken 800g", "Chicken Drumsticks", "Beef Paya 2kg", "Chicken Boneless Chest 2kg", "Chicken Leg 2kg", "Chicken Cut Padma 1kg", "Chicken Gizzards 450g", "Duck 2.4kg Up", "Whole Chicken 1200g", "Duck Whole Cut 1kg", "Whole Chicken 1300g", "Beef Mince 800g", "Deer Meat", "Chicken Feet 1kg", "Mutton Paya 1kg", "Mughlai Paratha", "Piaju", "Pangash Fish 1kg", "Shoil 500g", "Kaski Fish 250g", "Pabda Fish 600g", "Baila Fish 500g", "Tengra 800g", "Rohu Steak Fish 1kg", "Chamucha 10 Piece", "Aloo Puri 10 Piece", "Dal Puri", "Chicken Momo", "Vegetable Samosa JB", "Shingara JB", "Plain Nan", "Paratha Pran", "Vegetable Shingara", "Coconut Puli", "Aloo Chop", "Japanese Halal Karage 1kg", "Chapati Ruti Small", "Bean Seeds Seembichi", "Golden Paratha", "Chicken Nuggets", "Shingara 10 Piece", "Samosa 10 Piece", "Frozen Shrimp", "Pangash 1300g", "Pangash 1600g", "Tilapia 1kg", "Mola Fish", "Red Tilapia", "Long Baim 500g", "Pangash 3.9kg", "Rohu Rui Fish 3.6kg Half Cut", "Rohi Rohu Rui 3.1kg", "Katla 4kg Plus", "Katla Fish 4.7kg Plus", "Katla 2kg", "ABC Sweet Saya Sauce", "ABC Chilli Sauce", "ABC Extra Hot Chilli Sauce", "Whole Tomato 2.5kg", "Mayonnaise 1kg", "Garlic Paratha", "Aloo Paratha", "Dal Paratha", "Red Telapia", "Rohu-Rui Fish 3.6kg Half Cut", "Rohi-Rohu-Rui 3.1kg", "RUI FISH 800g", "Star Baim Fish", "Thai Koi Fish", "HILSHA FISH", "KOI FISH 500g", "KATLA 1KG", "Boal Fish 800g", "Shing Fish", "Mix Fish 500g", "MUTON BIRIYANI", "BEEF BIRIYANI", "CHICKEN BIRIYANI", "Salad サラダ", "TOMATO 1", "Cabbage キャベツ", "Aloo-Jaigaimo-Potato 500g+", "Dhoniya Pata Coriander Leaf", "Pumpkin Whole", "SUNFLOWER OIL 1L", "SUNFLOWER OIL 3L", "SUNFLOWER OIL 5L", "SUNFLOWER OLIVE OIL 5L", "PURE GAWA GHEE 200gm", "Ghee 500g", "Mustard Oil 200ml", "COW GHEE 500ml", "Luglio Olive Oil 1L", "KETCHUP 1Kg", "Seasoning Sauce", "Thin Soy Sauce", "Black Soy Sauce", "Oyster Sauce 1KG", "Oyster Sauce 725G", "WHITE VINEGAR", "Thai Seasoning Chilli Oil", "Rose Water 200ml", "Pumpkin 1 Piece", "Green CABBAGE", "Red Onion/Red Tamanegi", "Tomato 1 Box", "BASMATI RICE 5kg MEHRAN", "Hind Crown Basmati Rice 5kg", "THAI JASMINE 5kg Rice", "JAPANESE RICE 10kg", "KALIJEERA RICE vi", "Basmati Rice India Gate", "Kohinoor Basmati Rice 1kg", "Basmati Rice Select Ambika 5kg", "Ashiyana Basmati Rice 5kg", "Almani Basmati Rice", "Basmati Rice Noubahar 5kg", "Chinigura Rupchada Rice 1kg", "PADMA BASMATI RICE", "Chinigura Rice", "CHINIGURA RICE 1KG", "THAI JASMINE RICE 1kg", "Indian Essence Basmati 5kg", "Basmati Rice Kaalar 5kg", "Arush Basmati Rice 5kg", "JAPANESE RICE 10Kg.", "Pran Chinigura Rice 1kg", "Japanese Rice Minori 10kg", "White Rice-Ambika", "BASIL MANGO JUICE", "Fanta Grape", "Kagome", "Bvitas Mango Juice", "Coconut Water", "Bvitas Lychee Juice", "Cola 160ml", "Calpis Soda", "Bvitas Guava Juice", "Real Mango Juice", "Coca Cola C", "Sprite Can", "Ginger Ale Can", "Fanta Orange", "ROOHAFJA", "PURE SPRING WATER", "BASIL LYCHEE JUICE", "Laila Basmati Rice", "Vietnamese Rice 5kg", "Padma Thai Rice 10kg", "Basmati Rice Rozana Ambika 5kg", "Guard Basmai Rice 5kg", "Ultimate Guard Basmati Rice 5kg", "Kalijeera Rice 1kg Almani", "Japanese Rice", "Dawat Rozana Basmati 5kg", "Pepsi", "Bire Orange", "Koi Ocha", "Green Tea-Ryoku Cha", "Oi Ocha", "Tomato Juice", "Yasai Juice", "Coca-Cola 250", "Tamarind Juice", "MANGO JUICE 1 Litre", "Nescafe Gold Coffee", "Fruits Mix", "Basil Guava Juice", "FLOUR TORTILLAS Ruti Large Size", "PITA BREAD", "RED CHILI 200gm", "GREEN PEAS 500gm", "Potato f1kg", "Paneer", "Kochur Lati", "Naan", "Red Chilli Frozen 200gm", "GREEN CHILLI FRESH 250gm", "GREEN CHILLI 500gm", "Red Chilli 500g", "BEEF MASALA 100g RADHUNI", "RADHUNI BIRIYANI MASALA", "Red Chilli Powder 400g Sartaj", "Timur Whole", "Coriander Powder 400g", "Fried Onion 500 Am", "Timur Powder", "CHILLI POWDER 200gm", "BLACK PAPER 100gm", "FENEL SEEDS 100gm", "PACH PURON", "CINAMON Steak 100", "Panipuri Masala 50g", "GARAM Masala Whole", "Bombay Biriyani Masala Ahmed", "Meat Masala Ambika 100g", "Chicken Curry Masal 100g Ambika", "Biriyani Masala 100g Ambika", "Kitchen King 100g MDH", "Curry Masala Meat 100g MDH", "GARAM MASALA 100gm", "MOMO MASALA 50g", "FISH CURRY MASALA Almani", "Chicken Curry Masala Almani", "Meat Masala", "Chilli Powder 400g", "Cumin Powder 400g", "Ajwain 50g", "Nigella Seeds 100g", "FENUGREAK SHEEDS Methi", "WHITE MUSTARD SHEEDS", "RICE POWDER 1kg", "Soya Chunk 100gm", "WHITE SUJI 400g", "CHILLI FLEX 150gm", "GINGER PASTE (しょうがおろし)", "GARLIC Paste (にんにくおろし)", "FIVE MIX SPICY", "PAPRIKA POWDER 500gm", "CLOVE 100gm", "BESAN 500gm", "CORIANDER POWDER 200gm", "CUMIN POWDER 200gm", "Turmeric Powder 200gm", "CURRY POWDER 200gm", "CINAMON POWDER 100", "CHINAMON WHOLE 500gm", "Bay Leaves", "Ajwain Seed 100g", "Chili Dry 100gm", "Cumin Whole 200gm", "Dry Chili 50gm", "Lapsi", "Cumin Whole 500g", "Paprika 100g", "Coriander Whole 100g", "Coriander Whole 50g", "Chilli Powder 1kg", "Duck Masala 50g", "Curry Leaves", "Century Meat Masala 50g", "Lanka Soy 90g", "Wijaya Chilli Pieces 250g", "Wijaya Chilli Powder 250g", "Roasted Curry Powder", "Mace Leaf/Javitri メイスリーフ 50g", "Sesame 150g Til", "Halim Mix Masala", "Chatpati Masala 40g", "Green Chilli 200g", "Red Chilli Powder 200g", "Ambika Ginger Garlic Pest Mix", "Chia Seed 100g", "Garlic Whole 250g", "GARLIC GINGER MIX PASTE Ambika", "Lemom Cho Jhapa Amilo", "Onion 500g", "Garlic Whole 1kg", "Chicken Masala Century", "Star Anis スターアニーす 50g", "Cinnamon Powder 50g", "Coriander Powder 100g", "Cumin Powder 100g", "AH QUORMA MASALA", "AH CHICKEN MASALA", "AH MEAT MASALA", "AH MUTTON BIRIYANI", "AH PAYA MASALA", "Chicken Masala", "Brown Cardamom Whole 50g", "Clove Powder 50g", "Mustard Seed 100g", "SHAN CHICKEN TIKKA", "SHAN CHANA CHAAT", "SHAN KEEMA MASALA", "AH TANDOORI CHICKEN", "AH HALEEM MASALA", "AH CHANA MASALA", "AH KASOORI METHI", "AH ACHAR GHOST", "AH MUTTON MASALA", "Cumin Powder 1kg", "Garlic Flake 100g", "Poppy Seed 100g", "Peppermint Leaves 100g", "Black Pepper Powder", "Coconut Milk Powder 500g", "Fried Onion 500g Vi", "Green Cardamom Whole 50g", "GREEN PODINA CHUTNEY MASALA", "White Pepper Powder 500gm", "WIJAYA PEPPER POWDER 100g", "KESARI 200g", "CURRY LEAVES 20gm", "KITCHEN KING MASALA Vishwas 1", "Food Color", "Lemon Grass Cut 500", "Tea Whole Isphahani 400g", "Lychee 500g (1)", "Lychee 500g (2)", "SOYABEAN", "KWATI 1kg (Mix Beans)", "BLACK CHANA VI", "Red Kidney", "White Pease jb", "Mix Dal", "Soan Papdi", "Current Sticks Chips", "Current Cheese Ball Chips", "Puffed Rice 200g MURI jb", "BUTTER COOKIS", "TOAST BISCUIT"];
+let SALES = [], TRASH = [], INVOICE_HISTORY = [];
+let modalMode = '', modalId = null;
+let curCat = 'all', curQ = '';
+let rImgs = [], iImgs = [], rScanned = [], iScanned = [];
+
+const acat = document.getElementById('acat');
+CATS.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; acat.appendChild(o); });
+const chipbar = document.getElementById('chipbar');
+CATS.forEach(cat => { const b=document.createElement('button'); b.className='chip'; b.dataset.cat=cat; b.textContent=cat; chipbar.appendChild(b); });
+
+function esc(s){ return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function hl(t,q){ if(!q) return esc(t); return esc(t).replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<span class="hl">$1</span>'); }
+function sc(z){ return z<0?'neg':z===0?'zero':z<=5?'low':'ok'; }
+function soldQty(id){ return SALES.filter(s=>s.id===id).reduce((a,s)=>a+s.qty,0); }
+function updateTrashBadge(){ const b=document.getElementById('trashBadge'); b.textContent=TRASH.length; b.classList.toggle('on',TRASH.length>0); }
+
+function render(){
+  const q=curQ.trim().toLowerCase();
+  let list=PRODUCTS;
+  if(curCat!=='all') list=list.filter(p=>p.category===curCat);
+  if(q.length>=2) list=list.filter(p=>p.name.toLowerCase().includes(q));
+  document.getElementById('cnt').textContent=list.length;
+  document.getElementById('qlabel').textContent=q.length>=2?`for "${curQ}"` :'';
+  const grid=document.getElementById('grid');
+  if(!list.length){ grid.innerHTML='<div class="empty"><div style="font-size:2.5rem;margin-bottom:10px">🔍</div><div style="font-family:Syne,sans-serif;font-size:1rem;color:var(--text)">No products found</div></div>'; return; }
+  grid.innerHTML=list.map(p=>{
+    const s=sc(p.zaiko), sold=soldQty(p.id);
+    return `<div class="pcard">
+      <button class="del-btn" data-id="${p.id}" data-act="delete">🗑</button>
+      <div class="pcard-top"><div class="pname">${hl(p.name,curQ)}</div><div class="pserial">#${p.id}</div></div>
+      <div class="pcard-mid">
+        <div class="price-wrap"><div class="pprice" id="pr-${p.id}">${esc(p.price)}</div><button class="edit-price-btn" data-id="${p.id}" data-act="editprice">✏️</button></div>
+        <div class="pcat">${esc(p.category)}</div>
+      </div>
+      <div class="stock-row">
+        <span class="slabel">在庫:</span><span class="sval ${s}" id="sv-${p.id}">${p.zaiko}</span>
+        ${p.zaiko<0?'<span class="debt-badge">⚠️ debt</span>':''}
+        ${sold>0?`<span class="sold-tag">Sold:<span>${sold}</span></span>`:''}
+      </div>
+      <div class="action-row">
+        <button class="act-btn btn-addstock" data-id="${p.id}" data-act="addstock">＋ Stock</button>
+        <button class="act-btn btn-sell" data-id="${p.id}" data-act="sell">－ Sell</button>
+      </div>
+      <button class="act-btn btn-setstock" data-id="${p.id}" data-act="setstock">📝 Set Actual Stock</button>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('grid').addEventListener('click', e=>{
+  const btn=e.target.closest('[data-act]'); if(!btn) return;
+  openModal(parseInt(btn.dataset.id), btn.dataset.act);
+});
+
+function openModal(id,mode){
+  const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
+  modalId=id; modalMode=mode;
+  document.getElementById('mname').textContent=p.name;
+  document.getElementById('merr').textContent='';
+  const qS=document.getElementById('qtySection'),pS=document.getElementById('priceSection'),
+        sS=document.getElementById('setSection'),dS=document.getElementById('delSection'),
+        mi=document.getElementById('minfo'),mc=document.getElementById('mconfirm'),
+        mt=document.getElementById('mtype'),mh=document.getElementById('mhead');
+  [qS,pS,sS,dS].forEach(x=>x.style.display='none'); mi.style.display='';
+  if(mode==='sell'){
+    qS.style.display=''; mt.textContent='SELL'; mt.className='mtype sell'; mh.textContent='Record Sale';
+    document.getElementById('mInfoL').textContent='Current 在庫:'; document.getElementById('mInfoV').textContent=p.zaiko;
+    document.getElementById('mqty').value=1; mc.textContent='✓ Confirm Sale'; mc.className='mbtn csell';
+  } else if(mode==='addstock'){
+    qS.style.display=''; mt.textContent='ADD STOCK'; mt.className='mtype add'; mh.textContent='Add to 在庫';
+    document.getElementById('mInfoL').textContent='Current 在庫:'; document.getElementById('mInfoV').textContent=p.zaiko;
+    document.getElementById('mqty').value=1; mc.textContent='✓ Add Stock'; mc.className='mbtn cadd';
+  } else if(mode==='editprice'){
+    pS.style.display=''; mt.textContent='EDIT PRICE'; mt.className='mtype edit'; mh.textContent='Update Price';
+    document.getElementById('mInfoL').textContent='Current:'; document.getElementById('mInfoV').textContent=p.price;
+    document.getElementById('mprice').value=p.price; mc.textContent='✓ Save'; mc.className='mbtn cedit';
+  } else if(mode==='setstock'){
+    sS.style.display=''; mi.style.display='none'; mt.textContent='SET STOCK'; mt.className='mtype set'; mh.textContent='Set Actual 在庫';
+    document.getElementById('setNote').textContent=`Current: ${p.zaiko}${p.zaiko<0?' (debt)':''}. Enter actual counted stock.`;
+    document.getElementById('sqty').value=Math.max(0,p.zaiko); mc.textContent='✓ Set Stock'; mc.className='mbtn cset';
+  } else if(mode==='delete'){
+    dS.style.display=''; mi.style.display='none'; document.getElementById('delName').textContent=p.name;
+    mt.textContent='DELETE'; mt.className='mtype del'; mh.textContent='Move to Trash';
+    mc.textContent='🗑 Move to Trash'; mc.className='mbtn cdel';
+  }
+  document.getElementById('overlay').classList.add('on');
+  setTimeout(()=>{
+    if(mode==='editprice') document.getElementById('mprice').select();
+    else if(mode==='setstock') document.getElementById('sqty').select();
+    else if(mode!=='delete') document.getElementById('mqty').select();
+  },120);
+}
+
+document.getElementById('qdec').onclick=()=>{ const i=document.getElementById('mqty'); const v=parseInt(i.value||1)-1; if(v>=1) i.value=v; };
+document.getElementById('qinc').onclick=()=>{ const i=document.getElementById('mqty'); i.value=parseInt(i.value||0)+1; };
+document.getElementById('sdec').onclick=()=>{ const i=document.getElementById('sqty'); const v=parseInt(i.value||0)-1; if(v>=0) i.value=v; };
+document.getElementById('sinc').onclick=()=>{ const i=document.getElementById('sqty'); i.value=parseInt(i.value||0)+1; };
+
+function closeModal(){ document.getElementById('overlay').classList.remove('on'); modalId=null; modalMode=''; }
+document.getElementById('mcancel').onclick=closeModal;
+document.getElementById('overlay').onclick=e=>{ if(e.target===document.getElementById('overlay')) closeModal(); };
+
+document.getElementById('mconfirm').onclick=()=>{
+  const p=PRODUCTS.find(x=>x.id===modalId); if(!p) return;
+  document.getElementById('merr').textContent='';
+  if(modalMode==='sell'){
+    const qty=parseInt(document.getElementById('mqty').value)||0;
+    if(qty<=0){ document.getElementById('merr').textContent='Enter a valid quantity.'; return; }
+    p.zaiko-=qty;
+    SALES.unshift({id:p.id,name:p.name,price:p.price,qty,time:new Date().toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})});
+    showToast(`✅ Sold ${qty}x — ${p.name.slice(0,20)}`,'ok'); updateHistPage();
+  } else if(modalMode==='addstock'){
+    const qty=parseInt(document.getElementById('mqty').value)||0;
+    if(qty<=0){ document.getElementById('merr').textContent='Enter a valid quantity.'; return; }
+    p.zaiko+=qty; showToast(`✅ ＋${qty} added`,'ok');
+  } else if(modalMode==='editprice'){
+    const np=document.getElementById('mprice').value.trim();
+    if(!np){ document.getElementById('merr').textContent='Enter a price.'; return; }
+    p.price=np; const el=document.getElementById('pr-'+modalId); if(el) el.textContent=np;
+    showToast(`✅ Price updated`,'ok'); closeModal(); return;
+  } else if(modalMode==='setstock'){
+    const ns=parseInt(document.getElementById('sqty').value);
+    if(isNaN(ns)||ns<0){ document.getElementById('merr').textContent='Enter 0 or more.'; return; }
+    const old=p.zaiko; p.zaiko=ns; showToast(`✅ 在庫: ${old} → ${ns}`,'ok');
+  } else if(modalMode==='delete'){
+    PRODUCTS=PRODUCTS.filter(x=>x.id!==modalId); TRASH.unshift(p); updateTrashBadge();
+    showToast('🗑 Moved to Trash','info'); closeModal(); render(); return;
+  }
+  const sv=document.getElementById('sv-'+modalId);
+  if(sv){ sv.textContent=p.zaiko; sv.className='sval '+sc(p.zaiko); }
+  render(); closeModal();
+};
+
+function updateHistPage(){
+  document.getElementById('hs-total').textContent=SALES.length;
+  document.getElementById('hs-qty').textContent=SALES.reduce((a,s)=>a+s.qty,0);
+  document.getElementById('hs-items').textContent=new Set(SALES.map(s=>s.id)).size;
+  const list=document.getElementById('histList');
+  if(!SALES.length){ list.innerHTML='<div class="no-data"><div style="font-size:2rem">🛒</div><div style="font-family:Syne,sans-serif;color:var(--text);margin-top:8px">No sales yet</div></div>'; return; }
+  list.innerHTML=SALES.map((s,idx)=>`
+    <div class="hist-item">
+      <div class="hi-left"><div class="hi-name">${esc(s.name)}</div><div class="hi-time">${s.time}</div></div>
+      <div class="hi-right">
+        <div><div class="hi-qty">－${s.qty}</div><div class="hi-price">${esc(s.price)}</div></div>
+        <button class="undo-btn" data-idx="${idx}">↩ Undo</button>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('.undo-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const idx=parseInt(btn.dataset.idx); const s=SALES[idx]; if(!s) return;
+      const p=PRODUCTS.find(x=>x.id===s.id); if(p) p.zaiko+=s.qty;
+      SALES.splice(idx,1); render(); updateHistPage();
+      showToast(`↩ ${s.qty}x "${s.name.slice(0,20)}" restored`,'ok');
+    });
+  });
+}
+
+document.getElementById('clearHist').onclick=()=>{
+  if(!SALES.length) return;
+  if(confirm('Clear all sale history?')){ SALES=[]; updateHistPage(); render(); showToast('Cleared','ok'); }
+};
+
+function renderTrash(){
+  const list=document.getElementById('trashList');
+  if(!TRASH.length){ list.innerHTML='<div class="no-data"><div style="font-size:2rem">♻️</div><div style="font-family:Syne,sans-serif;color:var(--text);margin-top:8px">Trash is empty</div></div>'; return; }
+  list.innerHTML=TRASH.map((p,i)=>`
+    <div class="trash-item">
+      <div class="ti-left"><div class="ti-name">${esc(p.name)}</div><div class="ti-meta">#${p.id} · ${esc(p.price)} · ${esc(p.category)}</div></div>
+      <div class="ti-right">
+        <button class="restore-btn" data-i="${i}">↩ Restore</button>
+        <button class="perm-del-btn" data-i="${i}">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+document.getElementById('trashList').addEventListener('click',e=>{
+  const rb=e.target.closest('.restore-btn'), pb=e.target.closest('.perm-del-btn');
+  if(rb){ const i=parseInt(rb.dataset.i),p=TRASH.splice(i,1)[0]; PRODUCTS.push(p); updateTrashBadge(); renderTrash(); render(); showToast(`↩ "${p.name.slice(0,24)}" restored!`,'ok'); }
+  else if(pb){ const i=parseInt(pb.dataset.i); if(confirm(`Delete "${TRASH[i].name}" permanently?`)){ TRASH.splice(i,1); updateTrashBadge(); renderTrash(); showToast('Deleted','err'); } }
+});
+document.getElementById('emptyTrash').onclick=()=>{
+  if(!TRASH.length) return;
+  if(confirm(`Delete all ${TRASH.length} items permanently?`)){ TRASH=[]; updateTrashBadge(); renderTrash(); showToast('Trash emptied','err'); }
+};
+
+// SCAN UTILS
+function makeFileHandler(imgs,gridId,zoneId,rowId,resetFn){
+  return function(e){
+    const files=Array.from(e.target.files); let n=0;
+    files.forEach(f=>{ const r=new FileReader(); r.onload=ev=>{ imgs.push({dataUrl:ev.target.result,base64:ev.target.result.split(',')[1],mt:f.type||'image/jpeg'}); if(++n===files.length){renderGrid(imgs,gridId,zoneId,rowId,resetFn);resetFn();} }; r.readAsDataURL(f); });
+    e.target.value='';
+  };
+}
+
+function renderGrid(imgs,gridId,zoneId,rowId,resetFn){
+  const has=imgs.length>0;
+  document.getElementById(zoneId).style.display=has?'none':'block';
+  document.getElementById(gridId).style.display=has?'grid':'none';
+  document.getElementById(rowId).style.display=has?'flex':'none';
+  if(!has) return;
+  const g=document.getElementById(gridId);
+  const mid='am_'+gridId;
+  g.innerHTML=imgs.map((img,i)=>`<div class="img-thumb"><img src="${img.dataUrl}"><div class="img-num">${i+1}</div><button class="rm-btn" data-i="${i}">✕</button></div>`).join('')
+    +`<div class="add-more"><input type="file" id="${mid}" accept="image/*" multiple><div style="font-size:1.4rem">＋</div><div>Add more</div></div>`;
+  g.querySelectorAll('.rm-btn').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); imgs.splice(parseInt(b.dataset.i),1); renderGrid(imgs,gridId,zoneId,rowId,resetFn); resetFn(); }; });
+  const am=document.getElementById(mid); if(am) am.addEventListener('change',makeFileHandler(imgs,gridId,zoneId,rowId,resetFn));
+}
+
+async function scanAll(imgs,pboxId,ptId,psId,pbId,prompt,onDone){
+  document.getElementById(pboxId).style.display='block';
+  const total=imgs.length, merged={};
+  for(let i=0;i<imgs.length;i++){
+    document.getElementById(ptId).textContent=`Scanning ${i+1} of ${total}...`;
+    document.getElementById(psId).textContent=`Reading image ${i+1}`;
+    document.getElementById(pbId).style.width=`${Math.round(i/total*100)}%`;
+    try{
+      const res=await fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({'body':imgs[i].base64,'content-type':imgs[i].mt,'prompt':prompt.replace('{N}',i+1).replace('{T}',total)})});
+      const data=await res.json();
+      console.log('Response:', JSON.stringify(data).slice(0,300));
+      const claudeData=(data&&data.content)?data:(data&&data.data)?data.data:data;
+      if(!claudeData.content||!claudeData.content.length){ console.error('No content:', data); continue; }
+      const text=claudeData.content.map(c=>c.text||'').join('');
+      let cleaned=text.replace(/```json|```/g,'').trim();
+      const js=cleaned.indexOf('{'),je=cleaned.lastIndexOf('}');
+      if(js<0||je<=js){ console.error('No JSON found'); continue; }
+      const parsed=JSON.parse(cleaned.slice(js,je+1));
+      (parsed.items||[]).forEach(item=>{
+        const k=(item.matched_name||item.name||'').toLowerCase().trim(); if(!k) return;
+        if(merged[k]){ merged[k].qty+=item.qty||1; } else { merged[k]={...item,qty:item.qty||1}; }
+      });
+    }catch(e){ console.error('Scan error:',e); showToast('Scan error: '+e.message.slice(0,40),'err'); }
+  }
+  document.getElementById(pbId).style.width='100%';
+  document.getElementById(ptId).textContent='Done!';
+  setTimeout(()=>{ document.getElementById(pboxId).style.display='none'; onDone(Object.values(merged)); },400);
+}
+
+// RECEIPT
+const rReset=()=>{ document.getElementById('rRes').style.display='none'; document.getElementById('rApply').style.display='none'; document.getElementById('rProg').style.display='none'; rScanned=[]; };
+document.getElementById('rFile').addEventListener('change',makeFileHandler(rImgs,'rGrid','rZone','rRow',rReset));
+document.getElementById('rClear').onclick=()=>{ rImgs=[]; renderGrid(rImgs,'rGrid','rZone','rRow',rReset); rReset(); };
+document.getElementById('rScan').onclick=async()=>{
+  if(!rImgs.length){ showToast('Add receipt photos first','err'); return; }
+  document.getElementById('rScan').disabled=true; rReset(); document.getElementById('rProg').style.display='block';
+  const prompt='Read this Airレジ sales receipt image (part {N} of {T}). Extract all sold product names and quantities. Match each to this product list: '+PNAMES.join(', ')+'. Return ONLY raw JSON no markdown: {"items":[{"receipt_name":"...","matched_name":"exact name from list or null","qty":1}]}';
+  await scanAll(rImgs,'rProg','rProgT','rProgS','rProgB',prompt,items=>{
+    rScanned=items;
+    const matched=items.filter(x=>x.matched_name);
+    document.getElementById('rResT').textContent=`✅ ${matched.length} matched, ${items.filter(x=>!x.matched_name).length} not matched`;
+    document.getElementById('rResC').textContent=`${items.length} total`;
+    document.getElementById('rResList').innerHTML=items.map(it=>`<div class="res-item ${it.matched_name?'gi':'ri'}"><div class="ri-info"><div class="ri-name">${esc(it.matched_name||it.receipt_name||'?')}</div></div><div class="ri-right"><span class="ri-qty minus">－${it.qty}</span></div></div>`).join('');
+    document.getElementById('rRes').style.display='block';
+    if(matched.length) document.getElementById('rApply').style.display='block';
+    document.getElementById('rScan').disabled=false;
+  });
+};
+
+document.getElementById('rApply').onclick=()=>{
+  const matched=rScanned.filter(x=>x.matched_name); if(!matched.length) return;
+  const time=new Date().toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  let n=0;
+  matched.forEach(it=>{ const p=PRODUCTS.find(x=>x.name.toLowerCase()===it.matched_name.toLowerCase()); if(!p) return; p.zaiko-=it.qty; SALES.unshift({id:p.id,name:p.name,price:p.price,qty:it.qty,time}); n++; });
+  updateHistPage(); render(); showToast(`✅ ${n} products updated!`,'ok');
+  setTimeout(()=>{ rImgs=[]; renderGrid(rImgs,'rGrid','rZone','rRow',rReset); rReset(); },1500);
+};
+
+// INVOICE
+const iReset=()=>{ document.getElementById('iRes').style.display='none'; document.getElementById('iApply').style.display='none'; document.getElementById('iProg').style.display='none'; iScanned=[]; };
+document.getElementById('iFile').addEventListener('change',makeFileHandler(iImgs,'iGrid','iZone','iRow',iReset));
+document.getElementById('iClear').onclick=()=>{ iImgs=[]; renderGrid(iImgs,'iGrid','iZone','iRow',iReset); iReset(); };
+document.getElementById('iScan').onclick=async()=>{
+  if(!iImgs.length){ showToast('Add invoice photos first','err'); return; }
+  // Duplicate check
+  const fp=iImgs.map(img=>img.base64.slice(0,50)).join('|');
+  const dup=INVOICE_HISTORY.find(h=>h.fp===fp);
+  if(dup){ if(!confirm(`⚠️ This invoice was already uploaded on ${dup.time}!\nApplying again will double the stock.\nContinue anyway?`)){ document.getElementById('iScan').disabled=false; return; } }
+  document.getElementById('iScan').disabled=true; iReset(); document.getElementById('iProg').style.display='block';
+  const prompt='Read this supplier invoice image (part {N} of {T}). Extract all products with quantities and prices. Our existing products: '+PNAMES.join(', ')+'. For each item match to existing list if possible, else mark as new. Return ONLY raw JSON no markdown: {"items":[{"name":"...","matched_name":"exact match or null","qty":1,"price":"¥100","category":"Other"}]}. Categories: Rice, Spicy Corner, Frozen Fish, Frozen, Drinks, Sauce, Lentils-Dal, Snacks, Oil & Ghee, Dry Fish, Health Care, Grocery, Other';
+  await scanAll(iImgs,'iProg','iProgT','iProgS','iProgB',prompt,items=>{
+    iScanned=items;
+    const ex=items.filter(x=>x.matched_name), nw=items.filter(x=>!x.matched_name&&x.name);
+    document.getElementById('iExHdr').style.display=ex.length?'flex':'none';
+    document.getElementById('iExCnt').textContent=`${ex.length} items`;
+    document.getElementById('iExList').innerHTML=ex.map(it=>`<div class="res-item gi"><div class="ri-info"><div class="ri-name">${esc(it.matched_name)}</div><div class="ri-sub">在庫 ＋${it.qty}</div></div><div class="ri-right"><span class="ri-qty plus">＋${it.qty}</span></div></div>`).join('');
+    document.getElementById('iNewHdr').style.display=nw.length?'flex':'none';
+    document.getElementById('iNewCnt').textContent=`${nw.length} new`;
+    document.getElementById('iNewList').innerHTML=nw.map(it=>`<div class="res-item bi"><div class="ri-info"><div class="ri-name">🆕 ${esc(it.name)}</div><div class="ri-sub">Qty:${it.qty} · ${esc(it.category||'Other')}</div></div><div class="ri-right">${it.price?`<span class="ri-price">${esc(it.price)}</span>`:''} <span class="ri-qty new">＋${it.qty}</span></div></div>`).join('');
+    document.getElementById('iRes').style.display='block';
+    if(ex.length||nw.length) document.getElementById('iApply').style.display='block';
+    document.getElementById('iScan').disabled=false;
+  });
+};
+
+document.getElementById('iApply').onclick=()=>{
+  const fp=iImgs.map(img=>img.base64.slice(0,50)).join('|');
+  const now=new Date().toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  INVOICE_HISTORY.push({fp,time:now});
+  const ex=iScanned.filter(x=>x.matched_name), nw=iScanned.filter(x=>!x.matched_name&&x.name);
+  let upd=0,added=0;
+  ex.forEach(it=>{ const p=PRODUCTS.find(x=>x.name.toLowerCase()===it.matched_name.toLowerCase()); if(!p) return; p.zaiko+=it.qty; upd++; });
+  const maxId=PRODUCTS.length?Math.max(...PRODUCTS.map(p=>p.id)):0;
+  nw.forEach((it,i)=>{ PRODUCTS.push({id:maxId+i+1,name:it.name,price:it.price||'-',category:it.category||'Other',zaiko:it.qty}); added++; });
+  render();
+  const msg=[]; if(upd) msg.push(`${upd} restocked`); if(added) msg.push(`${added} new added`);
+  showToast(`📦 ${msg.join(' · ')}!`,'blue');
+  setTimeout(()=>{ iImgs=[]; renderGrid(iImgs,'iGrid','iZone','iRow',iReset); iReset(); },1800);
+};
+
+// NAV
+function switchPage(p){
+  document.querySelectorAll('.tab,.trash-tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  const t=document.querySelector(`[data-page="${p}"]`); if(t) t.classList.add('on');
+  if(p==='search') document.getElementById('si').focus();
+  if(p==='history') updateHistPage();
+  if(p==='trash') renderTrash();
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchPage(t.dataset.page)));
+document.getElementById('trashTab').addEventListener('click',()=>switchPage('trash'));
+
+const si=document.getElementById('si'), six=document.getElementById('six');
+si.addEventListener('input',()=>{ curQ=si.value; six.classList.toggle('on',curQ.length>0); render(); });
+six.onclick=()=>{ si.value=''; curQ=''; six.classList.remove('on'); si.focus(); render(); };
+chipbar.addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c) return; document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on'); curCat=c.dataset.cat; render(); });
+
+document.getElementById('addbtn').onclick=()=>{
+  const name=document.getElementById('an').value.trim(), price=document.getElementById('ap').value.trim();
+  const zaiko=parseInt(document.getElementById('az').value)||0;
+  const cat=document.getElementById('acatn').value.trim()||acat.value||'Other';
+  if(!name){ showToast('Product name required!','err'); return; }
+  if(!price){ showToast('Price required!','err'); return; }
+  const newId=PRODUCTS.length?Math.max(...PRODUCTS.map(p=>p.id))+1:1;
+  PRODUCTS.push({id:newId,name,price,category:cat,zaiko});
+  document.getElementById('an').value=''; document.getElementById('ap').value='';
+  document.getElementById('az').value='0'; document.getElementById('acatn').value='';
+  switchPage('search'); si.value=name.slice(0,8); curQ=name.slice(0,8);
+  six.classList.add('on'); render(); showToast(`✅ "${name}" added!`,'ok');
+};
+
+function showToast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast on '+(type||'ok');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),3000);
+}
+
+render(); updateHistPage(); renderTrash(); si.focus();
+</script>
+</body>
+</html>
